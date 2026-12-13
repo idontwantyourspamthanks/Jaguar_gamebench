@@ -1,0 +1,54 @@
+# --- Reference documentation (copyrighted PDFs / manuals) --------------------
+reference/
+**/*.pdf
+**/*.PDF
+
+# --- Jaguar ROMs, executables, CD images, and build outputs -----------------
+**/*.j64
+**/*.jag
+**/*.rom
+**/*.abs
+**/*.cof
+**/*.cdi
+**/*.bin
+**/*.o
+**/*.map
+**/build/
+games/**/dist/
+/dist/*
+!/dist/*.sh
+!/dist/*.md
+
+# --- Copyrighted source media & per-game intake -----------------------------
+games/**/originals/
+games/**/alt/
+games/**/disks/
+games/**/extracted/
+**/*.st
+**/*.ST
+**/*.msa
+**/*.adf
+**/*.ADF
+**/*.ipf
+**/*.IPF
+**/*.zip
+
+# --- Scratch, captures, snapshots, and generated assets ---------------------
+**/work/snapshots/
+**/work/dumps/
+**/work/ref/
+**/work/golden/
+**/*.png
+!games/**/docs/**/*.png
+**/*.wav
+**/*.WAV
+**/*.raw
+**/*.ram
+**/*.sav
+**/*.hlog
+reports/
+tools/bin/
+__pycache__/
+*.pyc
+.venv/
+**/local_*
