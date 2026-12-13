@@ -39,6 +39,26 @@ Evidence tags: `[TechRef]` (`jag_tech_ref_manual.pdf`), `[UndergroundDox]` (`und
 - **Ultrasonic period aliasing**: when emulating PSG square waves (e.g., YM2149 `125 kHz / period`), periods `< 13` produce frequencies near or above Nyquist (`~10.4 kHz` at `SCLK=19`). Point-sampling them aliases into full-scale DC lockups or high-pitched screeching — mute ultrasonic tone-only channels and apply a 1-pole DC blocker before writing `LTXD`/`RTXD`.
 - **Shadow register caching**: never cache host sound-chip registers for hundreds of samples (`~19 ms`); it misses envelope retriggers and creates periodic dropouts. Keep cache windows `<= ~1.5 ms` (`<= 32` samples at 20.8 kHz) or read directly when bus budget allows.
 
-## 5. Official Errata (`HWBugs.pdf` — To Be Enriched)
+## 5. Official Errata (`docs/hwbugs.md` — `HWBugs.pdf`)
 
-*Pending Markdown conversion of `reference/jaguar_dev_manual/hardwarebugs/HWBugs.pdf` and `technicalreference/TechRef.pdf` to add official chip errata (GPU/DSP divide-during-interrupt, Blitter edge cases, OP bugs, etc.).*
+- **68000 `clr.l <ea>` and `move.l <ea>,-(an)` word-reversal (`[HWBugs]`)**: On `$F02000..$F07FFF` (GPU/Blitter) and `$F1A000..$F1F000` (DSP/audio), `clr.l` and `move.l <ea>,-(an)` write the two 16-bit halves in reversed order. Use `move.l #0, ...` (or better, let the GPU/DSP write its own local SRAM and transfer via Blitter).
+- **DSP external write-after-read (`[HWBugs]`)**: The DSP must NOT perform an external `store` unless preceded by an external `load` that has completed (insert a dependent `or rX, rX` on the loaded register before `store`).
+- **Scoreboarding gaps (`[HWBugs]`)**:
+  - Indexed stores `store rX, (r14+n)` / `(r15+n)` are NOT scoreboarded on `rX` — insert `or rX, rX` before storing the result of a `div` or external `load`.
+  - Destination-write-only instructions (`MTOI`, `NORMI`, `RESMAC`, `MOVE*`, `LOAD*`) do NOT scoreboard against an earlier write to the same register; read the register (`or rX, rX`) first if overwriting a `div`/`load` target.
+- **Consecutive `div` bug (`[HWBugs]`)**: Two `div` instructions within 16 cycles where the second uses the first's quotient as an operand require an intervening read of the first quotient (`or rX, rX`).
+- **`G_FLAGS` / `D_FLAGS` pipeline delay (`[HWBugs]`)**: Insert **two `nop` instructions** after `store` to `G_FLAGS` or `D_FLAGS` before relying on flag bits or register bank switches (`REGPAGE`).
+- **`DMAEN` & `BUSHI` bans (`[HWBugs]`)**: Keep `D_FLAGS.DMAEN = 0` (else external load/store hangs DSP), `G_FLAGS.DMAEN = 0`, and `B_CMD.BUSHI = 0` (else OP line-buffer corruption / horizontal black stripes).
+- **Never stop GPU/DSP externally (`[HWBugs]`)**: Never write `G_CTRL = 0` or `D_CTRL = 0` from the 68000; signal the RISC via a semaphore/interrupt so it halts itself.
+- **GPU `G_HIDATA` clobbered (`[HWBugs]`)**: Any external GPU `load` (including inside a GPU interrupt) clobbers `G_HIDATA` (`$F02118`).
+- **DSP `MMULT` address limit (`[HWBugs]`)**: DSP matrix multiply (`G_MTXA`/`D_MTXA`) only addresses the **lower 4 KB** of DSP RAM (`$F1Bxxx`).
+- **RISC jumps (`[HWBugs]`)**: `jr`/`jump` only execute reliably from internal GPU/DSP RAM.
+- **Blitter errata (`[HWBugs]`)**:
+  - `A2` Y-add control bit is ignored (`A1` controls both).
+  - `SRCSHADE` requires `GOURZ` enabled (even without Z-buffer writes).
+  - `A1_CLIP` clips on the right if `A1_CLIP` X is not phrase-aligned even when `A1_CLIP = 0` (keep `A1_CLIP = 0` when unused, and phrase-align sources with `DSTA2`).
+  - Never combine `Z-buffer` with `ADDDSEL`/`SRCSHADE` in one pass; split into two blits.
+  - Unaligned 2-bpp blits are unreliable (use 1-bpp).
+- **Object Processor errata (`[HWBugs]`)**:
+  - `RMW` objects can corrupt the last column of pixels if followed on the same scanlines by another bitmap object (pad transparent pixels or insert an always-false `BRANCH`).
+  - `VSCALE` > `7.0` (`%111.00000`) fails; 24-bit `HSCALE != 1.0` distorts.
