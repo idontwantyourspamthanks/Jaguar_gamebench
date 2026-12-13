@@ -21,6 +21,11 @@ Curated, searchable Markdown conversions of the Atari Jaguar technical manuals a
 | [samples.md](samples.md) | `Samples.pdf` (13p, OCR via `marker-pdf`) | 241 | 19 KB |
 | [gstarted.md](gstarted.md) | `GStarted.pdf` (8p, OCR via `marker-pdf`) | 192 | 19 KB |
 | [index.md](index.md) | `Index.pdf` (16p, OCR via `marker-pdf`) | 268 | 12 KB |
+| [debugger.md](debugger.md) | `Debugger.pdf` (84p, OCR via `marker-pdf`) | 1,842 | 150 KB |
+| [cdrom.md](cdrom.md) | `CD-ROM.pdf` (39p, OCR via `marker-pdf`) | 1,030 | 153 KB |
+| [cinepak.md](cinepak.md) | `Cinepak.pdf` (37p, OCR via `marker-pdf`) | 959 | 115 KB |
+| [vmodem.md](vmodem.md) | `VModem.pdf` (22p, OCR via `marker-pdf`) | 697 | 49 KB |
+| [softref_legacy.md](softref_legacy.md) | `SoftRef.pdf` (103p, OCR via `marker-pdf`) | 2,653 | 439 KB |
 | `underground/` | 20 HTML files from `underground dox/` | — | ~290 KB |
 
 ## Regeneration
