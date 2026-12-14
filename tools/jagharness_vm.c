@@ -34,17 +34,20 @@ static void parse_config()
 	fs_close(fh);
 }
 
-static uint32_t on_rw_watch(const uint32_t addr, const uint32_t val, const uint32_t mask, const uint32_t isWrite)
+static uint32_t on_rw_watch(uint32_t *pData, const uint32_t dataAddr, const uint32_t dataSize, const uint32_t rwMask)
 {
 	if (sWatchLogFh && sWatchHits < 4096)
 	{
+		const uint32_t isWrite = (rwMask & BIGPEMU_HANDLER_MASK_WRITE) ? 1 : 0;
+		const uint32_t val = (isWrite && pData) ? *pData : 0;
 		char line[128];
 		int n = sprintf(
 			line,
-			"%llu %s 0x%06X 0x%08X pc=0x%06X\n",
+			"%llu %s%u 0x%06X 0x%08X pc=0x%06X\n",
 			(unsigned long long)bigpemu_jag_get_frame_count(),
 			isWrite ? "W" : "R",
-			addr,
+			dataSize,
+			dataAddr,
 			val,
 			bigpemu_jag_m68k_get_pc()
 		);

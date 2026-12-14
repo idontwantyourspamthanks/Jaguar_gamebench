@@ -179,7 +179,7 @@ class BigPEmu:
             launch_rom = self._scratch / f"target{self.rom.suffix}"
             launch_rom.symlink_to(self.rom)
             shutil.copy2(vm_src, self._scratch / "target.bigpcvm")
-            userdata = self._scratch / "bigpemu_userdata"
+            userdata = self._scratch / "bigpemu_userdata" / "ScriptData"
             userdata.mkdir(parents=True, exist_ok=True)
             w0, w1 = self.vm_watch_range
             (userdata / "jagharness_cmd.txt").write_text(
@@ -295,7 +295,7 @@ class BigPEmu:
                 shutil.copy2(self._raw_audio, self.audio_out)
 
         if self.vm_out_dir and self._scratch:
-            userdata = self._scratch / "bigpemu_userdata"
+            userdata = self._scratch / "bigpemu_userdata" / "ScriptData"
             self.vm_out_dir.mkdir(parents=True, exist_ok=True)
             for fname in ("jagharness_regs.txt", "jagharness_dram.bin", "jagharness_rw.log"):
                 src = userdata / fname

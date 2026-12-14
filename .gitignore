@@ -48,6 +48,7 @@ games/**/extracted/
 **/*.hlog
 reports/
 tools/bin/
+tmp/
 __pycache__/
 *.pyc
 .venv/
