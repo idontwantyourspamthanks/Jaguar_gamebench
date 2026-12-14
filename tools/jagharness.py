@@ -92,6 +92,12 @@ class BigPEmu:
         resolution: str = "800x600x24",
         extra_args: list[str] | None = None,
         keep_scratch: bool = False,
+        vm_script: str | Path | None = None,
+        vm_out_dir: str | Path | None = None,
+        vm_dump_frame: int = 0,
+        vm_dump_addr: int = 0,
+        vm_dump_size: int = 0,
+        vm_watch_range: tuple[int, int] = (0, 0),
     ) -> None:
         self.rom = Path(rom).resolve()
         if not self.rom.is_file():
@@ -100,6 +106,12 @@ class BigPEmu:
         self.resolution = resolution
         self.extra_args = list(extra_args or [])
         self.keep_scratch = keep_scratch
+        self.vm_script = Path(vm_script).resolve() if vm_script else None
+        self.vm_out_dir = Path(vm_out_dir).resolve() if vm_out_dir else None
+        self.vm_dump_frame = vm_dump_frame
+        self.vm_dump_addr = vm_dump_addr
+        self.vm_dump_size = vm_dump_size
+        self.vm_watch_range = vm_watch_range
 
         self._scratch: Path | None = None
         self._raw_audio: Path | None = None
@@ -154,7 +166,27 @@ class BigPEmu:
         else:
             env["SDL_AUDIODRIVER"] = "dummy"
 
-        cmd = [str(local_bin), str(self.rom), "-localdata", *self.extra_args]
+        launch_rom = self.rom
+        if self.vm_script is not None or self.vm_out_dir is not None:
+            default_vm = Path(__file__).resolve().parent / "bin" / "jagharness_vm.bigpcvm"
+            vm_src = self.vm_script or default_vm
+            if not vm_src.is_file():
+                raise FileNotFoundError(
+                    f"Compiled VM script not found: {vm_src}. "
+                    "Compile tools/jagharness_vm.c once with Windows BigPEmu (or Wine) "
+                    "and place jagharness_vm.bigpcvm in tools/bin/."
+                )
+            launch_rom = self._scratch / f"target{self.rom.suffix}"
+            launch_rom.symlink_to(self.rom)
+            shutil.copy2(vm_src, self._scratch / "target.bigpcvm")
+            userdata = self._scratch / "bigpemu_userdata"
+            userdata.mkdir(parents=True, exist_ok=True)
+            w0, w1 = self.vm_watch_range
+            (userdata / "jagharness_cmd.txt").write_text(
+                f"{self.vm_dump_frame} {self.vm_dump_addr:x} {self.vm_dump_size:x} {w0:x} {w1:x}\n"
+            )
+
+        cmd = [str(local_bin), str(launch_rom), "-localdata", *self.extra_args]
         self._proc = subprocess.Popen(
             cmd,
             cwd=self._scratch,
@@ -261,6 +293,14 @@ class BigPEmu:
                 _raw_to_wav(self._raw_audio, self.audio_out)
             else:
                 shutil.copy2(self._raw_audio, self.audio_out)
+
+        if self.vm_out_dir and self._scratch:
+            userdata = self._scratch / "bigpemu_userdata"
+            self.vm_out_dir.mkdir(parents=True, exist_ok=True)
+            for fname in ("jagharness_regs.txt", "jagharness_dram.bin", "jagharness_rw.log"):
+                src = userdata / fname
+                if src.exists():
+                    shutil.copy2(src, self.vm_out_dir / fname)
 
         if self._scratch and not self.keep_scratch:
             shutil.rmtree(self._scratch, ignore_errors=True)

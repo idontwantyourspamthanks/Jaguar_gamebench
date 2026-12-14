@@ -1,0 +1,148 @@
+//__BIGPEMU_SCRIPT_MODULE__
+//__BIGPEMU_META_DESC__		"Gamebench headless inspection module (registers, DRAM dump, HW watchpoints)."
+//__BIGPEMU_META_AUTHOR__	"Gamebench"
+
+#include "bigpcrt.h"
+
+static int sOnLoadEvent = -1;
+static int sOnEmuFrame = -1;
+
+static uint32_t sDumpFrame = 0;
+static uint32_t sDumpAddr = 0;
+static uint32_t sDumpSize = 0;
+static uint32_t sWatchStart = 0;
+static uint32_t sWatchEnd = 0;
+static uint32_t sDidDump = 0;
+static uint64_t sWatchLogFh = 0;
+static uint32_t sWatchHits = 0;
+
+static void parse_config()
+{
+	uint64_t fh = fs_open_user("jagharness_cmd.txt", 0);
+	if (!fh)
+	{
+		return;
+	}
+	uint64_t sz = fs_get_size(fh);
+	if (sz > 0 && sz < 2048)
+	{
+		char buf[2048];
+		fs_read(buf, sz, fh);
+		buf[sz] = 0;
+		sscanf(buf, "%u %x %x %x %x", &sDumpFrame, &sDumpAddr, &sDumpSize, &sWatchStart, &sWatchEnd);
+	}
+	fs_close(fh);
+}
+
+static uint32_t on_rw_watch(const uint32_t addr, const uint32_t val, const uint32_t mask, const uint32_t isWrite)
+{
+	if (sWatchLogFh && sWatchHits < 4096)
+	{
+		char line[128];
+		int n = sprintf(
+			line,
+			"%llu %s 0x%06X 0x%08X pc=0x%06X\n",
+			(unsigned long long)bigpemu_jag_get_frame_count(),
+			isWrite ? "W" : "R",
+			addr,
+			val,
+			bigpemu_jag_m68k_get_pc()
+		);
+		fs_write(line, n, sWatchLogFh);
+		++sWatchHits;
+	}
+	return 0;
+}
+
+static void dump_state()
+{
+	uint64_t rfh = fs_open_user("jagharness_regs.txt", 1);
+	if (rfh)
+	{
+		char buf[1024];
+		int n = sprintf(
+			buf,
+			"frame=%llu\nm68k_pc=0x%08X\ngpu_pc=0x%08X\ndsp_pc=0x%08X\n",
+			(unsigned long long)bigpemu_jag_get_frame_count(),
+			bigpemu_jag_m68k_get_pc(),
+			bigpemu_jag_gpu_get_pc(),
+			bigpemu_jag_dsp_get_pc()
+		);
+		fs_write(buf, n, rfh);
+		for (uint32_t i = 0; i < 8; ++i)
+		{
+			n = sprintf(buf, "d%u=0x%08X a%u=0x%08X\n", i, bigpemu_jag_m68k_get_dreg(i), i, bigpemu_jag_m68k_get_areg(i));
+			fs_write(buf, n, rfh);
+		}
+		fs_close(rfh);
+	}
+
+	if (sDumpSize > 0 && sDumpSize <= 0x400000)
+	{
+		void *pMem = bigpemu_vm_alloc(sDumpSize);
+		if (pMem)
+		{
+			bigpemu_jag_sysmemread(pMem, sDumpAddr, sDumpSize);
+			uint64_t dfh = fs_open_user("jagharness_dram.bin", 1);
+			if (dfh)
+			{
+				fs_write(pMem, sDumpSize, dfh);
+				fs_close(dfh);
+			}
+			bigpemu_vm_free(pMem);
+		}
+	}
+}
+
+static uint32_t on_sw_loaded(const int eventHandle, void *pEventData)
+{
+	sDidDump = 0;
+	sWatchHits = 0;
+	if (sWatchEnd > sWatchStart)
+	{
+		if (!sWatchLogFh)
+		{
+			sWatchLogFh = fs_open_user("jagharness_rw.log", 1);
+		}
+		bigpemu_jag_set_rw_handler(on_rw_watch, sWatchStart, sWatchEnd, BIGPEMU_HANDLER_MASK_READ | BIGPEMU_HANDLER_MASK_WRITE);
+	}
+	return 0;
+}
+
+static uint32_t on_emu_frame(const int eventHandle, void *pEventData)
+{
+	if (!sDidDump && sDumpFrame > 0 && bigpemu_jag_get_frame_count() >= sDumpFrame)
+	{
+		sDidDump = 1;
+		dump_state();
+	}
+	return 0;
+}
+
+void bigp_init()
+{
+	void *pMod = bigpemu_get_module_handle();
+	parse_config();
+	sOnLoadEvent = bigpemu_register_event_sw_loaded(pMod, on_sw_loaded);
+	sOnEmuFrame = bigpemu_register_event_emu_thread_frame(pMod, on_emu_frame);
+}
+
+void bigp_shutdown()
+{
+	void *pMod = bigpemu_get_module_handle();
+	if (sOnLoadEvent >= 0)
+	{
+		bigpemu_unregister_event(pMod, sOnLoadEvent);
+		sOnLoadEvent = -1;
+	}
+	if (sOnEmuFrame >= 0)
+	{
+		bigpemu_unregister_event(pMod, sOnEmuFrame);
+		sOnEmuFrame = -1;
+	}
+	if (sWatchLogFh)
+	{
+		fs_close(sWatchLogFh);
+		sWatchLogFh = 0;
+	}
+}
