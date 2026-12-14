@@ -1,0 +1,59 @@
+$001AEA  MFP            $FFFA21  move.b $fffa21.l, d3               ; 68901 MFP timers/IRQs
+$001B38  YM2149         $FF8800  move.b #$7, $ff8800.l              ; PSG sound + Port A/B (floppy/printer)
+$001B40  YM2149         $FF8800  move.b $ff8800.l, d0               ; PSG sound + Port A/B (floppy/printer)
+$001BAE  MFP            $FFFA1B  move.b #$0, $fffa1b.l              ; 68901 MFP timers/IRQs
+$001BB6  MFP            $FFFA21  move.b d1, $fffa21.l               ; 68901 MFP timers/IRQs
+$001BC2  MFP            $FFFA1B  move.b #$8, $fffa1b.l              ; 68901 MFP timers/IRQs
+$001BCA  SHIFTER_PAL    $FF8240  move.w $ea9ce.l, $ff8240.l         ; ST/STE 16-colour palette
+$001BE8  SHIFTER_PAL    $FF8240  move.w $ea9ce.l, $ff8240.l         ; ST/STE 16-colour palette
+$001BF2  MFP            $FFFA1B  move.b #$0, $fffa1b.l              ; 68901 MFP timers/IRQs
+$001BFA  MFP            $FFFA21  move.b $ea9e1.l, $fffa21.l         ; 68901 MFP timers/IRQs
+$001C04  MFP            $FFFA1B  move.b #$8, $fffa1b.l              ; 68901 MFP timers/IRQs
+$001C1A  MFP            $FFFA0F  bclr.b #$0, $fa0f.w                ; 68901 MFP timers/IRQs
+$003A64  MFP            $FFFA21  sub.b $fffa21.l, d5                ; 68901 MFP timers/IRQs
+$004492  MFP            $FFFA21  sub.b $fffa21.l, d5                ; 68901 MFP timers/IRQs
+$00619E  MFP            $FFFA21  sub.b $fffa21.l, d5                ; 68901 MFP timers/IRQs
+$0061CA  MFP            $FFFA21  sub.b $fffa21.l, d5                ; 68901 MFP timers/IRQs
+$007022  MMU            $FF8000  cmpi.l #$ffff8000, -$2bb0(a5)      ; Memory/bus controller
+$0076E6  YM2149         $FF8800  move.b #$7, $ff8800.l              ; PSG sound + Port A/B (floppy/printer)
+$0076EE  YM2149         $FF8800  move.b $ff8800.l, d0               ; PSG sound + Port A/B (floppy/printer)
+$0076FC  YM2149         $FF8802  move.b d0, $ff8802.l               ; PSG sound + Port A/B (floppy/printer)
+$007702  YM2149         $FF8800  move.b #$2, $ff8800.l              ; PSG sound + Port A/B (floppy/printer)
+$00770A  YM2149         $FF8802  move.b #$0, $ff8802.l              ; PSG sound + Port A/B (floppy/printer)
+$007712  YM2149         $FF8800  move.b #$3, $ff8800.l              ; PSG sound + Port A/B (floppy/printer)
+$00771A  YM2149         $FF8802  move.b #$0, $ff8802.l              ; PSG sound + Port A/B (floppy/printer)
+$007768  YM2149         $FF8800  move.b #$9, $ff8800.l              ; PSG sound + Port A/B (floppy/printer)
+$007788  YM2149         $FF8802  move.b d0, $ff8802.l               ; PSG sound + Port A/B (floppy/printer)
+$00779A  MFP            $FFFA0F  bclr.b #$5, $fffa0f.l              ; 68901 MFP timers/IRQs
+$00780C  MFP            $FFFA1F  move.b $eacc8.l, $fffa1f.l         ; 68901 MFP timers/IRQs
+$007816  MFP            $FFFA19  move.b #$1, $fffa19.l              ; 68901 MFP timers/IRQs
+$007850  MFP            $FFFA1F  move.b $1(a0), $fffa1f.l           ; 68901 MFP timers/IRQs
+$007858  MFP            $FFFA19  move.b $3(a0), $fffa19.l           ; 68901 MFP timers/IRQs
+$00788A  MFP            $FFFA13  bclr.b #$5, $fffa13.l              ; 68901 MFP timers/IRQs
+$007892  MFP            $FFFA07  bclr.b #$5, $fffa07.l              ; 68901 MFP timers/IRQs
+$00789A  MFP            $FFFA0B  bclr.b #$5, $fffa0b.l              ; 68901 MFP timers/IRQs
+$0078A2  MFP            $FFFA0F  bclr.b #$5, $fffa0f.l              ; 68901 MFP timers/IRQs
+$00A6EA  YM2149         $FF8800  move.b #$7, $ff8800.l              ; PSG sound + Port A/B (floppy/printer)
+$00A720  MFP            $FFFA1B  move.b #$0, $fffa1b.l              ; 68901 MFP timers/IRQs
+$00A728  MFP            $FFFA21  move.b #$78, $fffa21.l             ; 68901 MFP timers/IRQs
+$00A730  MFP            $FFFA1B  move.b #$8, $fffa1b.l              ; 68901 MFP timers/IRQs
+$00A740  MFP            $FFFA1B  move.b #$0, $fffa1b.l              ; 68901 MFP timers/IRQs
+$00A748  MFP            $FFFA21  move.b #$78, $fffa21.l             ; 68901 MFP timers/IRQs
+$00A750  MFP            $FFFA1B  move.b #$8, $fffa1b.l              ; 68901 MFP timers/IRQs
+$00A75E  MFP            $FFFA0F  bclr.b #$0, $fa0f.w                ; 68901 MFP timers/IRQs
+$00F8F6  MFP            $FFFA21  move.b $fffa21.l, d1               ; 68901 MFP timers/IRQs
+$0115C2  MFP            $FFFA21  move.b $fffa21.l, d1               ; 68901 MFP timers/IRQs
+$01A266  MMU            $FF8000  move.l #$ffff8000, -$2bac(a5)      ; Memory/bus controller
+$0212CE  SHIFTER_PAL    $FF8240  move.w #$44, $ff8240.l             ; ST/STE 16-colour palette
+$0212DA  SHIFTER_PAL    $FF8240  move.w $21332(pc, d3.w), $ff8240.l ; ST/STE 16-colour palette
+$0212E6  SHIFTER_PAL    $FF8240  move.w $21332(pc, d1.w), $ff8240.l ; ST/STE 16-colour palette
+$0212F2  SHIFTER_PAL    $FF8240  move.w $21332(pc, d0.w), $ff8240.l ; ST/STE 16-colour palette
+$021300  SHIFTER_PAL    $FF8240  move.w #$44, $ff8240.l             ; ST/STE 16-colour palette
+$021310  SHIFTER_PAL    $FF8240  move.w $21332(pc, d6.w), $ff8240.l ; ST/STE 16-colour palette
+$021326  SHIFTER_PAL    $FF8240  move.w #$44, $ff8240.l             ; ST/STE 16-colour palette
+
+Summary (ST, $000000..$021606): 53 access(es)
+  MFP              30
+  YM2149           12
+  SHIFTER_PAL      9
+  MMU              2

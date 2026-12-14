@@ -1,0 +1,450 @@
+No
+Yes
+Insert formatted disk in drive df0:
+WARNING: This operation will wipe all files off the disk in drive df0:
+WARNING~n ~nThis operation will wipe the current cup and league data from memory.
+WARNING~n ~nThis operation will wipe the current league data from memory.
+WARNING~n ~nThis operation will clear all league results.
+WARNING~n ~nThis operation will clear all cup results.
+Edit Teams
+Buffer Empty: Delete Mode
+in buffer: Replace mode
+Extract Team
+Are you sure you wish to delete this team?
+Are you sure you want to replace this team?
+Save Team File
+You are trying to write over the GOAL! program disks. Please use your own disks to save GOAL! data.
+This disk is not formatted. Do you wish to format this disk?
+The initialisation of this disk has failed. Make sure that the disk is not write protected, and has been formatted using the Desktop.
+Insert disk to format in drive df0:
+Formatting...
+internal file system error
+WARNING~n ~nThis operation will wipe the current cup data from memory.
+!ActionReplays
+Action Replays
+Exit
+!EditPlayer
+Player Statistics
+Done
+Player
+Shirt
+Position
+Pace
+Stamina
+Aggression
+Resilience
+Keeping Skill
+Tackling Skill
+Passing Skill
+Shooting Skill
+Player Statistics
+!EditTeam
+KIT DESIGN
+
+Done
+Cancel
+Main Colour
+Second Colour
+Kit Styles
+!Options
+GOAL! Options
+Pitch
+Normal
+Wet
+Muddy
+Wembley
+Random
+Duration
+2*1
+2*3
+2*5
+2*10
+2*20
+Wind
+On
+Off
+Keeper Level
+Hard
+Medium
+Easy
+Computer Skill
+Novice
+Amateur
+Semi-Pro
+Pro
+Ace
+Replays
+Auto
+Auto+Save
+Off
+View
+Vertical
+Horizontal
+Scale
+Auto
+Zoomed In
+Zoomed Out
+Scanner
+Auto
+Fixed
+Off
+Crowd FX
+On
+Off
+Referee
+Save Setup
+Load Setup
+Clear Disk
+Exit
+Single Match
+Normal
+EXTRA TIME
+Penalties
+!EraseDisk
+Erase Disk
+This will erase all data on a disk and initialise it to save GOAL! data.
+Please Select type of disk:
+Action Replay Saves Disk (Replays)
+General Data Save Disk (Data)
+Erase Disk
+Cancel
+Format Disk
+!SquadOptions
+TACTICS
+No.
+Player
+POS
+Team
+Country
+Manager
+Undo
+Play
+View Opp
+Quit
+OK
+First Kit
+Second Kit
+G
+D
+M
+F
+
+
+~n~n ~n ~n~n
+Goal Keeper
+Defender
+Midfield
+Forward
+Pick Players
+Select Tactics
+!SelectTeams
+The Teams
+Done
+Custom Teams
+Save
+Cancel
+C
+J
+Teams to select:
+GOAL! Teams
+Load GOAL! team
+Load custom team
+!FileSelector
+!EnterBox
+!DialogBox
+Enter
+OK
+QUIT
+Cancel
+Help
+Could not find file
+A file error has occured.
+The disk seems to be full.
+Please check your disk. If trying to write to the disk, ensure it is not write protected and has been formatted using the workbench and initialised using the initialise disk option in GOAL!.
+There is insufficient memory for this operation
+Disk Request~n ~nPlease insert:~n ~n
+~n ~nin any drive
+!InGameMessages
+--
+REPLAY
+FULL
+DISK ERROR
+NO DISK
+OK
+INJURY TIME
+FOUL:
+-WARNING!
+-YELLOW CARD!
+-RED CARD!
+ON
+HALF TIME
+FULL TIME
+EXTRA TIME HALF TIME
+EXTRA TIME FULL TIME
+FIRST HALF
+SECOND HALF
+EXTRA TIME
+EXTRA TIME SECOND HALF
+PENALTY SHOOT OUT
+THROW-IN TO
+CORNER TO
+GOAL-KICK
+IS HURT
+IS INJURED
+V
+KICK-OFF
+MATCH OVER
+GOAL! -
+SCORER -
+
+
+PENALTY
+Press Fire To Start
+JOYSTICK 1
+JOYSTICK 2
+COMPUTER
+POSSIBLE AUTO FIRE DETECTED ON JOYSTICK
+You may have auto fire selected on your joystick. Please flick the switch on your joystick to turn off auto fire. Also, make sure you press and hold down the fire button until your line is filled with your team colour.
+!MainMenu
+Practice
+Single Match
+Options
+Action Replays
+Edit Teams
+Arcade Challenge
+Cup
+League
+!DesignLeague
+Design League
+League Name
+Play
+Cancel
+NUmber of teams
+Number of plays
+Points for a win
+Total matches per team
+
+
+Number of matches per team 
+Computer Level
+Human Level
+Options
+!LeagueCup
+League Competition
+Cup Competition
+New Competition
+Restart
+Exit
+Continue
+
+
+Pos
+Team
+P
+W
+D
+L
+GF
+GA
+PTS
+Play
+Save
+Exit
+Skip
+ROUND
+V
+League Completed
+Cup Completed
+Semi-Finals Completed
+Quater-Finals Completed
+2nd Round Completed
+1st Round Completed
+1st leg
+Win
+Win on aggregate
+Win on away goals
+Replay Needed
+2nd Replay Needed
+3rd Replay Needed
+4th Replay Needed
+5th Replay Needed
+Win After Replay
+Win After 2nd Replay
+Win After 3rd Replay
+Win After 4th Replay
+Win After 5th Replay
+A.E.T
+Pens.
+Load
+Save League
+Save Cup
+Load League
+Load Cup
+Win on penalties
+!DesignCup
+Design Cup
+Play
+Cancel
+Cup Name
+Options
+Rounds
+Teams
+Legs
+Extra Time
+Penalties
+Pre-Semi
+Semi
+Final
+No
+Yes
+If Replay
+-
+1
+2
+2 AG
+-
+-
+-
+Computer Level
+Human Level
+!ReplayData
+!MatchState
+Continue
+Quit
+Referee 
+Pitch 
+Wind 
+Match Report
+Do you wish to abandon this match?
+Wins Toss.~nDirection of play:
+   
+   
+   
+   
+
+
+NONE
+ Pick/View Teams 
+Time 
+Notes 
+View Replay
+Exit
+
+
+!MatchReport
+Continue
+1st Leg
+Total
+Corners
+Throwins
+Goal Kicks
+Fouls
+Penalties
+Red Cards
+Yellow Cards
+Direct FK Goals
+Injuries
+Subtitutions
+Percentage Play
+Shots On Goal
+Saves
+og
+!Arcade
+Play
+Quit
+Level 1
+Level 2
+Level 3
+Level 4
+Level 5
+GF
+GA
+DIFF
+LEVEL
+POINTS
+TOTAL
+HI-SCORE
+X1
+X2
+X3
+X4
+X5
+Arcade Challenge
+GAME OVER
+!SingleMatch
+Single Match
+Name
+Team
+Speed
+Play
+Select Team
+Quit
+Computer
+Player 1
+Player 2
+Friendly
+Free Practice
+One Player Penalty Practice
+Two Player Penalty Practice
+Best Of
+Practice
+!PickRef
+Select Referee
+Random
+Insert Amigados disk in drive df0:
+Insert Smalldos disk in drive df0:
+File not found
+Enter new name of disk
+!Ko3Test
+Goal! Demo copyright (C) Dino Dini 1993, All Rights Reserved.
+Pitch Browser
+View Graphic File
+Quit
+Test Sprites
+Pitch Map Editor
+Make Pitch File
+Wipe Disk
+Read Amigados Files
+Run
+Tactic Editor
+Load pitch map
+Save pitch map
+Load pitch file
+OK
+Cancel
+Select Pitch
+Pick Tactic File
+Load Team File
+GOAL! V1.5 BETA Demo 20-04-93~nCopyright (C) Dino Dini 1993. All Rights Reserved.
+The contents of this disk and the disk itself remain the absolute property of the Author (Dino Dini). The existence of this disk does not constitute publication of its contents. No part of the data or program on this disk is to be duplicated by any means whatsoever. The contents of this disk are to be treated as confidential. The following person has been charged with the resposibility of maintaining the security of this disk and its contents:
+!MakePitchFile
+Make Pitch File
+Number of Pitch Screens
+Pitch Map Loaded
+Clear Buffer
+Load Graphic File
+Save Smalldos File
+Load Pitch Map
+Save Pitch File
+Quit
+Map Width
+Map Height
+Name
+Bounce
+Friction
+Bump
+X Offset
+Y Offset
+Orientation
+Scale
+Load Attributes
+Horz
+Vert
+Full
+Half
+Load Amigados File
+Are you sure you wish to quit the Map Editor? You may loose any work not saved.
+Make Dual Pitch File
+Number of Pitch Files
+Load Pitch File
+Save Dual Pitch File

@@ -1,0 +1,451 @@
+Nein
+Ja
+Formatierte Diskette in Laufwerk df0: einlegen
+WARNUNG: Alle Dateien der Diskette in Laufwerk df0: werden damit geloescht
+WARNUNG~n ~nDaten zum aktuellen Pokal und zur Liga werden im Speicher geloescht.
+WARNUNG~n ~nDaten zur aktuellen Liga werden im Speicher geloescht.
+WARNUNG~n ~nAlle Liga-Ergebnisse werden damit geloescht.
+WARNUNG~n ~nAlle Pokal-Ergebnisse werden damit geloescht.
+Teams aufstellen
+Pufferspeicher leer: Loeschmodus
+im Zwischenspeicher: Ersetzungsmodus
+Team ziehen
+Soll dieses Team wirklich geloescht werden?
+Soll dieses Team wirklich ersetzt werden?
+Team-Datei sichern
+Du versuchst gerade, die GOAL!-Programmdiskette zu ueberschreiben. Benutze bitte deine eigene Diskette, um GOAL!-Daten zu sichern.
+Diese Diskette ist nicht formatiert. Willst du sie formatieren?
+Die Initialisierung der Diskette ist gescheitert. Entferne, wenn noetig, den Schreibschutz. Die Diskette kann auch fehlerhaft sein.
+Diskette zum Formatieren in Laufwerk df0: einlegen.
+Wird formatiert...
+ERROR
+WARNUNG~n ~nDaten zur aktuellen Pokal werden im Speicher geloescht.
+!ActionReplays
+Wiederholungen
+Verlassen
+!EditPlayer
+Spielerstatistiken
+Fertig
+Spieler
+Trikot
+Position
+Schnelligkeit
+Kondition
+Kampfgeist
+Belastbarkeit
+Torwarts
+Ballabnahme
+Zuspielgeschick
+Schussgenauigkeit
+Spielerstatistiken
+!EditTeam
+DESIGN DER TRIKOTS
+
+Fertig
+Abbrec.
+Erste Farbe
+Ersatzfarbe
+
+!Options
+GOAL!-Optionen
+Platz
+Normal
+Nass
+Matschig
+Wembley
+Beliebig
+Spielzeit
+2*1
+2*3
+2*5
+2*10
+2*20
+Wind
+Ein
+Aus
+Koennen des Tor.
+Schwierig
+Mittel
+Einfach
+Computer position
+Anfaeng.
+Amateur
+Halbpro
+Profi
+As
+Wiederholen
+Autom. Wdh.
+Autom.+Wdh.
+Aus
+Blickwinkel
+Vertikal
+Horizontal
+Massstab
+Autom.
+Heranzoomen
+Wegzoomen
+Scanner
+Autom.
+Fest
+Aus
+Zuschauereffekte
+Ein
+Aus
+Schiedsrichter
+Einstellung sichern
+Einstellung laden
+Diskette loeschen
+Verlas.
+Einzelnes Spiel
+Normal
+VERLAENGER.
+Elfm.
+!EraseDisk
+Diskette loeschen
+Hiermit werden alle Daten auf der Diskette geloescht, um sie fuer die Sicherung von GOAL!
+Waehle den Diskettentyp:
+Diskette fuer Sicherung der Wiederholungen
+Diskette fuer Sicherung allgemeiner Daten
+Diskette loeschen
+Abbrechen
+Diskette formatieren
+!SquadOptions
+TAKTIK
+Nr.
+Spieler
+POS
+Team
+Staat
+Trainer
+Rueckgaengig
+Spielen
+Gegner zeigen
+Verlass.
+OK
+Erste Trikots
+Ersatz-Trikots
+T
+V
+M
+A
+
+
+~n~n ~n ~n~n
+Torwart
+Verteidiger
+Mittelfeldspieler
+Angriffsspieler
+Spieler einsetzen
+Taktik waehlen
+!SelectTeams
+Die Teams
+Fertig
+Teams veraen.
+Sichern
+Abbre.
+C
+J
+Team-Auswahl:
+GOAL!-Teams
+GOAL!-Team laden
+Veraendertes Team laden
+!FileSelector
+!EnterBox
+!DialogBox
+Eingeben
+OK
+VERLASSEN
+Abbre.
+Hilfe
+Datei nicht gefunden
+Fehlerhafte Datei.
+Zu wenig Platz auf der Diskette.
+Bitte Diskette ueberpruefen. Willst du schreiben, dann muss der Schreibschutz entfernt, die Diskette mit der WorkBench formatiert und mit Hilfe der Option fuer die Disketteninitialisierung in GOAL! initialisiert sein.
+Speicher reicht fuer diese Operation nicht aus
+Diskettenanforderung~n ~nBitte Diskette:~n ~n
+~n ~nin ein beliebiges Laufwerk einlegen
+!InGameMessages
+--
+WIEDERHOLUNG
+VOLL
+DISKETTENFEHLER
+KEINE DISKETTE
+OK
+NACHSPIELZEIT
+FOUL:
+-VERWARNUNG!
+-GELBE KARTE!
+-ROTE KARTE
+EIN
+HALBZEIT
+VOLLE SPIELZEIT
+VERLAENGERUNG HALBZEIT
+VERLaeNGERUNG VOLLE SPIELZEIT
+ERSTE HALBZEIT
+ZWEITE HALBZEIT
+VERLAENGERUNG
+VERLAENGERUNG, ZWEITE HALBZEIT
+ELFMETERSCHIESSEN
+EINWURF FUER
+ECKSTOSS FUER
+TORABSTOSS
+LEICHT VERLETZT
+VERLETZT
+-
+ANSTOSS !!!
+ENDE DES SPIELS
+TOR! -
+TORSCHUETZE -
+
+
+ELFMETER
+Zum Start Feuerknopf druecken
+JOYSTICK 1
+JOYSTICK 2
+COMPUTER
+Joystick auf autom. Feuern EINGESTELLT
+Du hast wahrscheinlich Deinen Joystick auf autom. Feuern eingestellt. Bitte schalte diese Funktion aus. Achte auch darauf, dass du den Feuerknopf solange gedrueckt haeltst, bis der Balken mit deiner Teamfarbe vollstaendig ausgefuellt ist.
+Du hast wahrscheinlich Deinen Joystick auf autom. Feuern eingestellt. Bitte schalte diese Funktion aus. Achte auch darauf, dass du den Feuerknopf solange gedrueckt haeltst, bis der Balken mit deiner Teamfarbe vollstaendig ausgefuellt ist.
+!MainMenu
+uebung
+Einzelnes Spiel
+Optionen
+Wiederhol.
+Teams aufstellen
+Arcade Spiel
+Pokal
+Liga
+!DesignLeague
+Liga aufstellen
+Name der Liga
+Spielen
+Abbrechen
+Anzahl der Teams
+Anzahl der Spiele
+Punkte
+Gesamtzahl der Spiele pro Team
+
+
+Anzahl der Spiele pro Team 
+Computer-Level
+Spieler-Level
+Optionen
+!LeagueCup
+Tabellenwettbewerb
+Pokalwettbewerb
+Neuer Wettbewerb
+Neustart
+Verlassen
+Weiter
+
+
+Pos
+Team
+S
+G
+U
+V
+T
+GT
+PTE
+Spielen
+Sichern
+Verla.
+uebers.
+RUNDE
+gegen
+Liga beendet
+Pokal beendet
+Halbfinale beendet
+Viertelfinale beendet
+2. Runde beendet
+1. Runde beendet
+Hinspiel
+Sieg
+Sieg aus Gesamtergebnis
+Sieg nach Auswaertstoren
+Wiederholungsspiel noetig
+2. Wiederho. noetig
+3. Wiederholungsspiel noetig
+4. Wiederholungsspiel noetig
+5. Wiederholungsspiel noetig
+Sieg nach Wdh.spiel
+Sieg n. 2. Wdh.spiel
+Sieg n. 3. Wdh.spiel
+Sieg n. 4. Wdh.spiel
+Sieg n. 5. Wdh.spiel
+n.Vl.
+Elfm.
+Laden
+Liga sichern
+Pokal sichern
+Liga Laden
+Pokal Laden
+Sieg nach elfmeter
+!DesignCup
+Pokal aufstellen
+Spielen
+Abbrechen
+Name des Pokals
+Optionen
+Runden
+Teams
+Spiele
+Verlaengerung
+Elfmeter
+Viertel
+Halb
+Finale
+Nein
+Ja
+Wieder
+-
+1
+2
+2 AS
+-
+-
+-
+Computer-Level
+Spieler-Level
+!ReplayData
+!MatchState
+Weiter
+Verlass.
+Schied. 
+Platz 
+Wind 
+Spiel-Bericht
+Willst du dieses Spiel aufgeben?
+Gewinnt Seitenwahl.~nSpielrichtung:
+   
+   
+   
+   
+
+
+KEINER
+ Teamwahl/-sicht 
+Halbzeit 
+Gerade 
+Wiederholungen
+Verlassen
+
+
+!MatchReport
+Weiter
+Hinspiel
+Gesamt
+Eckbaelle
+Einwuerfe
+Torabstoesse
+Fouls
+Elfmeter
+Rote Karten
+Gelbe Karten
+Freistosstore
+Verletzungen
+Auswechslungen
+Spielanteile
+Torschuesse
+Gehalten
+Et
+!Arcade
+Spielen
+Verlassen
+Level 1
+Level 2
+Level 3
+Level 4
+Level 5
+T
+GT
+DIFF
+LEVEL
+PUNKTE
+GESAMT
+HI-SCORE
+X1
+X2
+X3
+X4
+X5
+Arcade-Spiel
+SPIEL BEENDET
+!SingleMatch
+Einzelspiel
+Name
+Team
+Schnell.
+Spielen
+Team waehlen
+Verlassen
+Computer
+Spieler 1
+Spieler 2
+Freundscha.
+Freies Trai'g
+Elfmeteruebung fuer 1 Spieler
+Elfmeteruebung fuer 2 Spieler
+Sieg aus
+Training
+!PickRef
+Schiedsrichter waehlen
+Zufall
+Insert Amigados disk in drive df0:
+Insert Smalldos disk in drive df0:
+File not found
+Enter new name of disk
+!Ko3Test
+Goal! Demo copyright (C) Dino Dini 1993, All Rights Reserved.
+Pitch Browser
+View Graphic File
+Quit
+Test Sprites
+Pitch Map Editor
+Make Pitch File
+Wipe Disk
+Read Amigados Files
+Run
+Tactic Editor
+Load pitch map
+Save pitch map
+Load pitch file
+OK
+Cancel
+Select Pitch
+Pick Tactic File
+Load Team File
+GOAL! V1.5 BETA Demo 20-04-93~nCopyright (C) Dino Dini 1993. All Rights Reserved.
+The contents of this disk and the disk itself remain the absolute property of the Author (Dino Dini). The existence of this disk does not constitute publication of its contents. No part of the data or program on this disk is to be duplicated by any means whatsoever. The contents of this disk are to be treated as confidential. The following person has been charged with the resposibility of maintaining the security of this disk and its contents:
+!MakePitchFile
+Make Pitch File
+Number of Pitch Screens
+Pitch Map Loaded
+Clear Buffer
+Load Graphic File
+Save Smalldos File
+Load Pitch Map
+Save Pitch File
+Quit
+Map Width
+Map Height
+Name
+Bounce
+Friction
+Bump
+X Offset
+Y Offset
+Orientation
+Scale
+Load Attributes
+Horz
+Vert
+Full
+Half
+Load Amigados File
+Are you sure you wish to quit the Map Editor? You may loose any work not saved.
+Make Dual Pitch File
+Number of Pitch Files
+Load Pitch File
+Save Dual Pitch File

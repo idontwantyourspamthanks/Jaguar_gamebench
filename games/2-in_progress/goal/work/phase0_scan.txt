@@ -1,0 +1,522 @@
+=== ENTRY POINT ($000000..$000100) ===
+$000000  lea.l      $ed604.l, a5
+$000006  move.w     #$ffff, -(a7)
+$00000A  move.w     #$40, -(a7)
+$00000E  trap       #$e
+$000010  addq.l     #$4, a7
+$000012  btst.b     #$1, d0
+$000016  beq.b      $26
+$000018  bset.b     #$0, d0
+$00001C  move.w     d0, -(a7)
+$00001E  move.w     #$40, -(a7)
+$000022  trap       #$e
+$000024  addq.l     #$4, a7
+$000026  move.l     a7, d2
+$000028  clr.l      -(a7)
+$00002A  move.w     #$20, -(a7)
+$00002E  trap       #$1
+$000030  addq.l     #$6, a7
+$000032  movea.l    d2, a7
+$000034  move.w     #$1, -(a7)
+$000038  jsr        -$7968(a5)
+$00003C  lea.l      $2(a7), a7
+$000040  jsr        $db6(pc)
+$000044  move.w     #$0, -(a7)
+$000048  jsr        -$7968(a5)
+$00004C  lea.l      $2(a7), a7
+$000050  jsr        -$7e06(a5)
+$000054  jsr        -$7ff2(a5)
+$000058  lea.l      -$71b2(a5), a0
+$00005C  jsr        -$7fda(a5)
+$000060  moveq      #$0, d6
+$000062  lea.l      -$7872(a5), a0
+$000066  move.w     d6, d2
+$000068  lsl.w      #$3, d2
+$00006A  movea.l    (a0, d2.w), a1
+$00006E  move.w     d6, d1
+$000070  addq.w     #$1, d1
+$000072  move.w     d1, -(a7)
+$000074  move.l     -$2d1e(a5), -(a7)
+$000078  jsr        -$79ec(a5)
+$00007C  lea.l      $6(a7), a7
+$000080  tst.l      d0
+$000082  beq.b      $98
+$000084  move.w     #$3, -(a7)
+$000088  move.l     a1, -(a7)
+$00008A  move.l     d0, -(a7)
+$00008C  jsr        -$79e0(a5)
+$000090  lea.l      $a(a7), a7
+$000094  addq.w     #$1, d6
+$000096  bra.b      $62
+$000098  moveq      #$14, d0
+$00009A  jsr        -$7fbc(a5)
+$00009E  move.w     #$101, d0
+$0000A2  jsr        -$7fb0(a5)
+$0000A6  tst.w      d0
+$0000A8  bne.b      $98
+$0000AA  jsr        -$7fa4(a5)
+$0000AE  move.w     -$2d10(a5), d0
+$0000B2  subq.w     #$1, d0
+$0000B4  lea.l      -$7872(a5), a0
+$0000B8  lsl.w      #$3, d0
+$0000BA  movea.l    $4(a0, d0.w), a1
+$0000BE  move.l     a1, -(a7)
+$0000C0  jsr        -$79ce(a5)
+$0000C4  lea.l      $4(a7), a7
+$0000C8  tst.w      d0
+$0000CA  bne.w      $4e2
+$0000CE  lea.l      -$6f4e(a5), a0
+$0000D2  jsr        -$7dd6(a5)
+$0000D6  tst.w      d0
+$0000D8  bne.w      $4e8
+$0000DC  move.w     #$0, -(a7)
+$0000E0  jsr        -$7968(a5)
+$0000E4  lea.l      $2(a7), a7
+$0000E8  pea.l      -$7f08(a5)
+$0000EC  jsr        -$795c(a5)
+$0000F0  addq.l     #$4, a7
+$0000F2  jmp        $22c(pc)
+$0000F6  move.w     #$1, -$2d04(a5)
+$0000FC  lea.l      -$73e5(a5), a0
+
+=== ALL TRAP CALLS (with preceding 4 instructions) ===
+
+--- trap #$e at $00000E ---
+  $000000  lea.l      $ed604.l, a5
+  $000006  move.w     #$ffff, -(a7)
+  $00000A  move.w     #$40, -(a7)
+  $00000E  trap       #$e
+
+--- trap #$e at $000022 ---
+  $000016  beq.b      $26
+  $000018  bset.b     #$0, d0
+  $00001C  move.w     d0, -(a7)
+  $00001E  move.w     #$40, -(a7)
+  $000022  trap       #$e
+
+--- trap #$1 at $00002E ---
+  $000024  addq.l     #$4, a7
+  $000026  move.l     a7, d2
+  $000028  clr.l      -(a7)
+  $00002A  move.w     #$20, -(a7)
+  $00002E  trap       #$1
+
+--- trap #$e at $000510 ---
+  $000500  jsr        $e38(pc)
+  $000504  move.l     a0, -$2db2(a5)
+  $000508  jsr        $a62(pc)
+  $00050C  move.w     #$2, -(a7)
+  $000510  trap       #$e
+
+--- trap #$e at $000DA2 ---
+  $000D96  move.w     #$0, -(a7)
+  $000D9A  clr.l      -(a7)
+  $000D9C  move.l     a1, -(a7)
+  $000D9E  move.w     #$a, -(a7)
+  $000DA2  trap       #$e
+
+--- trap #$4 at $000DB2 ---
+  $000DA4  lea.l      $1a(a7), a7
+  $000DA8  movem.l    (a7)+, d1-d7/a0-a6
+  $000DAC  rts        
+  $000DAE  jsr        -$79bc(a5)
+  $000DB2  trap       #$4
+
+--- trap #$e at $000F1C ---
+  $000F08  move.w     #$0, -(a7)
+  $000F0C  move.l     #$ffffffff, -(a7)
+  $000F12  move.l     #$ffffffff, -(a7)
+  $000F18  move.w     #$5, -(a7)
+  $000F1C  trap       #$e
+
+--- trap #$e at $000F28 ---
+  $000F18  move.w     #$5, -(a7)
+  $000F1C  trap       #$e
+  $000F1E  adda.l     #$c, a7
+  $000F24  move.w     #$2, -(a7)
+  $000F28  trap       #$e
+
+--- trap #$e at $001AA0 ---
+  $001A8E  lea.l      $4(a7), a7
+  $001A92  move.w     #$60, -$2c36(a5)
+  $001A98  pea.l      $1b0e(pc)
+  $001A9C  move.w     #$26, -(a7)
+  $001AA0  trap       #$e
+
+--- trap #$e at $001ACC ---
+  $001ABC  jsr        -$79c2(a5)
+  $001AC0  lea.l      $4(a7), a7
+  $001AC4  move.w     #$8, -(a7)
+  $001AC8  move.w     #$1a, -(a7)
+  $001ACC  trap       #$e
+
+--- trap #$e at $001B2A ---
+  $001B1A  move.w     #$32, -(a7)
+  $001B1E  move.w     #$8, -(a7)
+  $001B22  move.w     #$1, -(a7)
+  $001B26  move.w     #$1f, -(a7)
+  $001B2A  trap       #$e
+
+--- trap #$e at $0076DE ---
+  $0076CE  move.w     #$64, -(a7)
+  $0076D2  move.w     #$1, -(a7)
+  $0076D6  move.w     #$0, -(a7)
+  $0076DA  move.w     #$1f, -(a7)
+  $0076DE  trap       #$e
+
+--- trap #$e at $00773C ---
+  $00772E  rts        
+  $007730  movem.l    a0-a1, -(a7)
+  $007734  move.w     #$d, -(a7)
+  $007738  move.w     #$1a, -(a7)
+  $00773C  trap       #$e
+
+--- trap #$e at $007C4A ---
+  $007C3C  move.w     #$ffff, -$2886(a5)
+  $007C42  bsr.b      $7c46
+  $007C44  rts        
+  $007C46  move.w     #$22, -(a7)
+  $007C4A  trap       #$e
+
+--- trap #$e at $007C64 ---
+  $007C54  move.l     a1, $18(a0)
+  $007C58  pea.l      $7c76(pc)
+  $007C5C  move.w     #$1, -(a7)
+  $007C60  move.w     #$19, -(a7)
+  $007C64  trap       #$e
+
+--- trap #$e at $00A6DC ---
+  $00A6CC  move.w     #$78, -(a7)
+  $00A6D0  move.w     #$8, -(a7)
+  $00A6D4  move.w     #$1, -(a7)
+  $00A6D8  move.w     #$1f, -(a7)
+  $00A6DC  trap       #$e
+
+--- trap #$e at $00A70E ---
+  $00A700  movem.l    (a7)+, d0-d7/a0-a6
+  $00A704  rts        
+  $00A706  move.w     #$8, -(a7)
+  $00A70A  move.w     #$1a, -(a7)
+  $00A70E  trap       #$e
+
+--- trap #$e at $00F8E0 ---
+  $00F8D2  rts        
+  $00F8D4  move.l     a5, -$12e0(a5)
+  $00F8D8  pea.l      $f8e6(pc)
+  $00F8DC  move.w     #$26, -(a7)
+  $00F8E0  trap       #$e
+
+--- trap #$e at $01CF08 ---
+  $01CEFC  cmp.w      #$50, d7
+  $01CF00  ble.b      $1cf04
+  $01CF02  moveq      #$50, d7
+  $01CF04  move.w     #$25, -(a7)
+  $01CF08  trap       #$e
+
+--- trap #$e at $01D9FC ---
+  $01D9EE  tst.w      $3ade(a5)
+  $01D9F2  bne.b      $1da14
+  $01D9F4  pea.l      $1db14(pc)
+  $01D9F8  move.w     #$26, -(a7)
+  $01D9FC  trap       #$e
+
+--- trap #$e at $01DA2C ---
+  $01DA1E  tst.w      $3ade(a5)
+  $01DA22  beq.b      $1da34
+  $01DA24  pea.l      $1daf0(pc)
+  $01DA28  move.w     #$26, -(a7)
+  $01DA2C  trap       #$e
+
+--- trap #$e at $01DB18 ---
+  $01DB0A  lea.l      $f10e6.l, a2
+  $01DB10  dc.w       $a00c
+  $01DB12  rts        
+  $01DB14  move.w     #$4, -(a7)
+  $01DB18  trap       #$e
+
+--- trap #$d at $01DD46 ---
+  $01DD38  rts        
+  $01DD3A  movem.l    d1/a0, -(a7)
+  $01DD3E  move.w     #$ffff, -(a7)
+  $01DD42  move.w     #$b, -(a7)
+  $01DD46  trap       #$d
+
+--- trap #$1 at $01DD7E ---
+  $01DD70  move.w     (a0, d1.w), -$2efc(a5)
+  $01DD76  moveq      #$ff, d0
+  $01DD78  bra.b      $1dd82
+  $01DD7A  move.w     #$b, -(a7)
+  $01DD7E  trap       #$1
+
+--- trap #$1 at $01DDB2 ---
+  $01DDA6  clr.w      d0
+  $01DDA8  clr.w      -$2efc(a5)
+  $01DDAC  bra.b      $1ddb6
+  $01DDAE  move.w     #$7, -(a7)
+  $01DDB2  trap       #$1
+
+--- trap #$e at $01EB56 ---
+  $01EB44  movem.l    d1-d7/a0-a6, -(a7)
+  $01EB48  move.l     $3c(a7), $474c(a5)
+  $01EB4E  pea.l      $1eb7c(pc)
+  $01EB52  move.w     #$26, -(a7)
+  $01EB56  trap       #$e
+
+--- trap #$e at $01EB72 ---
+  $01EB60  movem.l    d1-d7/a0-a6, -(a7)
+  $01EB64  move.l     $3c(a7), $474c(a5)
+  $01EB6A  pea.l      $1eb92(pc)
+  $01EB6E  move.w     #$26, -(a7)
+  $01EB72  trap       #$e
+
+--- trap #$1 at $01EBAC ---
+  $01EBA4  bne.b      $1eba8
+  $01EBA6  clr.l      -(a0)
+  $01EBA8  rts        
+  $01EBAA  clr.w      -(a7)
+  $01EBAC  trap       #$1
+
+--- trap #$e at $01EBB8 ---
+  $01EBAC  trap       #$1
+  $01EBAE  rts        
+  $01EBB0  movem.l    d0-d1/a0-a1, -(a7)
+  $01EBB4  move.w     #$25, -(a7)
+  $01EBB8  trap       #$e
+
+--- trap #$1 at $020540 ---
+  $020532  rts        
+  $020534  movem.l    d1-d7/a0-a6, -(a7)
+  $020538  pea.l      $4922(a5)
+  $02053C  move.w     #$1a, -(a7)
+  $020540  trap       #$1
+
+--- trap #$1 at $020550 ---
+  $020542  addq.l     #$6, a7
+  $020544  move.w     #$0, -(a7)
+  $020548  pea.l      -$2e50(a5)
+  $02054C  move.w     #$4e, -(a7)
+  $020550  trap       #$1
+
+--- trap #$1 at $020560 ---
+  $020554  tst.w      d0
+  $020556  bmi.b      $20574
+  $020558  pea.l      $4940(a5)
+  $02055C  move.w     #$41, -(a7)
+  $020560  trap       #$1
+
+--- trap #$1 at $02056C ---
+  $020562  addq.l     #$6, a7
+  $020564  tst.w      d0
+  $020566  bmi.b      $205a2
+  $020568  move.w     #$4f, -(a7)
+  $02056C  trap       #$1
+
+--- trap #$1 at $02057E ---
+  $020572  bge.b      $20558
+  $020574  move.w     $3c(a7), d0
+  $020578  move.w     d0, -(a7)
+  $02057A  move.w     #$e, -(a7)
+  $02057E  trap       #$1
+
+--- trap #$1 at $020590 ---
+  $020582  movea.l    $3e(a7), a0
+  $020586  move.w     #$0, -(a7)
+  $02058A  move.l     a0, -(a7)
+  $02058C  move.w     #$3c, -(a7)
+  $020590  trap       #$1
+
+--- trap #$1 at $02059E ---
+  $020594  tst.w      d0
+  $020596  bmi.b      $205a2
+  $020598  move.w     d0, -(a7)
+  $02059A  move.w     #$3e, -(a7)
+  $02059E  trap       #$1
+
+--- trap #$1 at $020864 ---
+  $020856  movea.l    $3c(a7), a2
+  $02085A  move.w     #$0, -(a7)
+  $02085E  move.l     a2, -(a7)
+  $020860  move.w     #$3d, -(a7)
+  $020864  trap       #$1
+
+--- trap #$1 at $02087E ---
+  $020870  move.w     #$2, -(a7)
+  $020874  move.w     $4920(a5), -(a7)
+  $020878  clr.l      -(a7)
+  $02087A  move.w     #$42, -(a7)
+  $02087E  trap       #$1
+
+--- trap #$1 at $020896 ---
+  $020888  move.w     #$0, -(a7)
+  $02088C  move.w     $4920(a5), -(a7)
+  $020890  clr.l      -(a7)
+  $020892  move.w     #$42, -(a7)
+  $020896  trap       #$1
+
+--- trap #$1 at $020930 ---
+  $020920  move.w     #$1, $480c(a5)
+  $020926  move.l     $40(a7), d0
+  $02092A  move.l     d0, -(a7)
+  $02092C  move.w     #$41, -(a7)
+  $020930  trap       #$1
+
+--- trap #$1 at $020940 ---
+  $020932  addq.l     #$6, a7
+  $020934  move.w     #$0, -(a7)
+  $020938  pea.l      $494e(a5)
+  $02093C  move.w     #$36, -(a7)
+  $020940  trap       #$1
+
+--- trap #$1 at $02096C ---
+  $02095E  move.l     $40(a7), d0
+  $020962  move.w     #$0, -(a7)
+  $020966  move.l     d0, -(a7)
+  $020968  move.w     #$3c, -(a7)
+  $02096C  trap       #$1
+
+--- trap #$1 at $0209BE ---
+  $0209B0  tst.w      $481c(a5)
+  $0209B4  bne.b      $209c2
+  $0209B6  move.w     $4920(a5), -(a7)
+  $0209BA  move.w     #$3e, -(a7)
+  $0209BE  trap       #$1
+
+--- trap #$1 at $020A4A ---
+  $020A3E  move.l     a2, -(a7)
+  $020A40  move.l     d7, -(a7)
+  $020A42  move.w     $4920(a5), -(a7)
+  $020A46  move.w     #$3f, -(a7)
+  $020A4A  trap       #$1
+
+--- trap #$1 at $020A9A ---
+  $020A8E  move.l     a2, -(a7)
+  $020A90  move.l     d7, -(a7)
+  $020A92  move.w     $4920(a5), -(a7)
+  $020A96  move.w     #$40, -(a7)
+  $020A9A  trap       #$1
+
+--- trap #$1 at $020B10 ---
+  $020B04  move.w     d4, -(a7)
+  $020B06  move.w     $4920(a5), -(a7)
+  $020B0A  move.l     d5, -(a7)
+  $020B0C  move.w     #$42, -(a7)
+  $020B10  trap       #$1
+
+--- trap #$1 at $020B3E ---
+  $020B32  movem.l    (a7)+, d1-d7/a0-a6
+  $020B36  rts        
+  $020B38  move.l     a2, -(a7)
+  $020B3A  move.w     #$41, -(a7)
+  $020B3E  trap       #$1
+
+--- trap #$1 at $020C34 ---
+  $020C24  clr.w      $4840(a5)
+  $020C28  move.l     $3c(a7), d2
+  $020C2C  pea.l      $4922(a5)
+  $020C30  move.w     #$1a, -(a7)
+  $020C34  trap       #$1
+
+--- trap #$1 at $020C42 ---
+  $020C36  addq.l     #$6, a7
+  $020C38  move.w     #$0, -(a7)
+  $020C3C  move.l     d2, -(a7)
+  $020C3E  move.w     #$4e, -(a7)
+  $020C42  trap       #$1
+
+--- trap #$1 at $020C90 ---
+  $020C84  move.b     (a4)+, (a0)+
+  $020C86  dbra       d0, $20c84
+  $020C8A  clr.b      (a0)
+  $020C8C  move.w     #$4f, -(a7)
+  $020C90  trap       #$1
+
+--- trap #$1 at $020CF2 ---
+  $020CE6  beq.b      $20cf6
+  $020CE8  move.l     d1, -$2e46(a5)
+  $020CEC  move.w     d1, -(a7)
+  $020CEE  move.w     #$e, -(a7)
+  $020CF2  trap       #$1
+
+--- trap #$e at $021152 ---
+  $021146  move.w     #$0, -(a7)
+  $02114A  move.l     a2, -(a7)
+  $02114C  move.l     a2, -(a7)
+  $02114E  move.w     #$5, -(a7)
+  $021152  trap       #$e
+
+--- trap #$e at $02118A ---
+  $02117C  move.w     d1, (a3)+
+  $02117E  dbra       d0, $21172
+  $021182  pea.l      $4d02(a5)
+  $021186  move.w     #$6, -(a7)
+  $02118A  trap       #$e
+
+--- trap #$e at $0211BE ---
+  $0211B0  move.w     d1, (a1)+
+  $0211B2  dbra       d0, $211a8
+  $0211B6  pea.l      $4d02(a5)
+  $0211BA  move.w     #$6, -(a7)
+  $0211BE  trap       #$e
+
+--- trap #$e at $0211E4 ---
+  $0211D6  rts        
+  $0211D8  movem.l    d1/a0-a2, -(a7)
+  $0211DC  pea.l      -$2dfa(a5)
+  $0211E0  move.w     #$6, -(a7)
+  $0211E4  trap       #$e
+
+--- trap #$e at $02121E ---
+  $021212  move.w     $16(a7), d2
+  $021216  move.w     d1, -(a7)
+  $021218  move.w     d2, -(a7)
+  $02121A  move.w     #$7, -(a7)
+  $02121E  trap       #$e
+
+--- trap #$1 at $021254 ---
+  $021246  movem.l    d1-d7/a0-a6, -(a7)
+  $02124A  move.l     $3c(a7), d1
+  $02124E  move.l     d1, -(a7)
+  $021250  move.w     #$48, -(a7)
+  $021254  trap       #$1
+
+--- trap #$1 at $02126C ---
+  $02125E  movem.l    d1-d7/a0-a6, -(a7)
+  $021262  move.l     $3c(a7), d1
+  $021266  move.l     d1, -(a7)
+  $021268  move.w     #$49, -(a7)
+  $02126C  trap       #$1
+
+--- trap #$e at $021292 ---
+  $021284  rts        
+  $021286  move.w     d0, $4d42(a5)
+  $02128A  pea.l      $21298(pc)
+  $02128E  move.w     #$26, -(a7)
+  $021292  trap       #$e
+
+--- trap #$1 at $021352 ---
+  $02133E  ori.b      #$7, d7
+  $021342  btst.l     d1, ([$48e78080, a3])
+  $02134A  move.w     $c(a7), -(a7)
+  $02134E  move.w     #$4, -(a7)
+  $021352  trap       #$1
+
+--- trap #$1 at $021584 ---
+  $021578  tst.w      d2
+  $02157A  beq.b      $2158c
+  $02157C  move.w     #$20, -(a7)
+  $021580  move.w     #$4, -(a7)
+  $021584  trap       #$1
+
+--- trap #$1 at $0215FC ---
+  $0215F2  beq.b      $21604
+  $0215F4  move.l     a0, -(a7)
+  $0215F6  move.w     d0, -(a7)
+  $0215F8  move.w     #$4, -(a7)
+  $0215FC  trap       #$1
+
+Total TRAP instructions: 62
+
+=== LOW MEMORY / VECTOR ACCESSES ($0000..$05FF) ===
+  $01DD20  vec/sys=$0484  move.w #$3, $484.w
+  $01EB7E  vec/sys=$0456  movea.l $456.w, a0
+  $01EB94  vec/sys=$0456  movea.l $456.w, a0

@@ -1,0 +1,450 @@
+Nei
+Ja
+Sett inn formattert diskett i stasjon df0:
+ADVARSEL:Denne operasjonen vil slette alle filer paa disketten i stasjonen df0:
+ADVARSEL~n~nDenne operasjonen vil slette naavaerende cup og data fra minnet
+ADVARSEL ~n~nDenne operasjonen vil slette naavaerende liga data fra minnet
+:ADVARSEL~n~nDenne operasjonen vil nullstille alle Liga resultater
+:ADVARSEL~n~nDenne operasjonen vil nullstille alle cup resultater.
+Lagoppsett
+ Buffer tom: Slette Mode
+I buffer: Erstatt mode
+Hent frem Lag
+Er  du sikker paa at du vil slette dette laget? 
+Er du sikker paa at du onsker aa bytte dette laget? 
+Lagre denne filen
+Du forsoker aa skrive paa GOAL! program disketten. Vaer vennlig aa bruke din egen diskett for aa lagre GOAL! data 
+Denne disketten er ikke formattert. onsker du aa formattere denne disketten?
+Formateringen paa disketten er feil. Sjekk at disketten ikke er skrivebeskyttet
+Sett inn disketten til formattering i stasjon df0:
+Formatterer
+ERROR
+ADVARSEL~n ~nDenne operasjonen vil fjerne naavaerende cup data fra minnet
+!ActionReplays
+Reprise
+Gaa ut
+!EditPlayer
+Spiller-statistikk
+Ferdig
+Spiller
+Drakt
+Posisjon
+Tempo
+Utholdenhet
+Kampferdighet
+Motstandsdyktighet
+Maalvakt-ferdigheter
+Takle-ferdigheter
+Passnings-ferdigheter
+Skudd-ferdigheter
+Spillerstatistikk
+!EditTeam
+DRAKT DESIGN
+
+Ferdig
+Avbryt
+Hovedfarge
+Tilleggsfarge
+Drakt Stil
+!Options
+GOAL! Alternative Valg
+Banen
+Normal
+Vaat
+Solete        
+Wembley
+Tilfeldig
+Varighet
+2*1
+2*3
+2*5
+2*10
+2*20
+Vind
+Paa
+Av
+Maalvakt-nivaa
+Vanskelig
+Middels
+Enkel
+Computer-ferdigheter
+Nybegynner
+Amator 
+Semi-pro
+Pro
+Ess
+Omkamper
+Auto
+Auto+Lagre
+Av
+Synsvinkel
+Vertikal
+Horisontal
+Skala
+Auto
+Zoom inn
+Zoom ut
+Scanner
+Auto
+Fastsatt
+Av
+Publikum FX
+Paa
+Av
+Dommer
+Lagre oppsett
+Start oppsett
+Nullstill diskett
+Gaa ut
+enkeltkamp
+Normal
+Ekstra Tid
+Straffer
+!EraseDisk
+Slett diskett
+Dette vil slette alle data paa disketten og muliggjore lagring av GOAL! Daten zu initialisieren.
+velge diskett type 
+Lagre repriser
+Lagre generelle data
+Fjern alt paa diskett
+Avbryt
+Formatter disketten
+!SquadOptions
+TAKTIKK
+Nr.
+Spiller
+Posisjon
+Lag
+Land
+Trener
+Avbryt
+Spill
+Vis omvendt
+Avslutt
+OK
+Forste Drakt  
+Annen Drakt
+M
+F
+M
+S
+
+
+~n~n ~n ~n~n
+Maalvakt
+Forsvarer
+Midtbanespiller
+Angrepsspiller
+Velge Spillere
+Velge Taktikk
+!SelectTeams
+Lagene
+Ferdig
+Utvalgte Lag
+Lagre
+Avbryt
+C
+J
+Velg ut Lag
+GOAL! Lag
+Hent GOAL! Lag
+Hent Utvalgt Lag
+!FileSelector
+!EnterBox
+!DialogBox
+Enter
+OK
+Avslutt
+Avbryt
+Hjelp
+Finner ikke filen
+Feil paa filen har oppstaatt
+For liten plass paa disketten
+Vaer vennlig aa sjekke disketten. Om du forsoker aa skrive til disketten vaer sikker paa at den ikke er skrivebeskyttet og at disketten er formatert ved hjelp av Workbench og klargjort ved hjelp av  diskett- formateringsmuligheten til GOAL!
+Det er ikke nok minne til denne operasjonen
+Trenger Diskett~n ~nSett inn~n ~n
+~n ~nin valgfri stasjon
+!InGameMessages
+--
+REPRISE
+FULL
+DISKETT-FEIL
+INGEN DISKETT
+OK
+EKSTRATID
+FEIL
+-ADVARSEL!
+-GULT KORT!
+-RoDT KORT!
+PAA
+FoRSTE OMGANG
+FULLTID
+EKSTRATID FoRSTE OMGANG
+EKSTRATID FULLTID
+FoRSTE OMGANG
+ANDRE OMGANG
+EKSTRA TID
+EKSTRA TID ANDRE OMGANG
+STRAFFESPARK
+INNKAST TIL
+CORNER TIL
+MAAL-SPARK
+LETTERE SKADET
+SKADET
+Mot
+AVSPARK
+KAMP OVER
+MAAL!
+SCORER -
+
+
+STRAFFE
+Press Avfyringsknapp for aa Starte
+JOYSTICK 1
+JOYSTICK 2
+COMPUTER
+MULIG JOYSTICKEN ER INNSTILT PAA AUTOMATISK AVFYRING
+Autmatisk avfyring kan vaere paa.Vennligst slaa av denne Vaer sikker paa at du presser og holder nede avfyrings-knappen til linjen er fyllt med farge.
+!MainMenu
+Trening
+enkeltkamp
+Alternative Valg
+Repriser
+Lagsammensetning
+Arkade Spill
+Cup
+Liga
+!DesignLeague
+Sett opp Liga
+Liga navn
+Spill
+Avbryt
+Antall Lag
+Antall Spill
+Poeng for aa Vinne
+Antall kamper pr. Lag.
+
+
+Antall kamper pr. Lag 
+Computer Nivaa
+Spiller Nivaa
+Alternative valg
+!LeagueCup
+Liga Konkurranse
+Cup Konkurranse
+Ny Konkurranse
+Ny Start
+Gaa Ut
+Fortsett
+
+
+Pos
+Lag
+S
+V
+U
+T
+M
+MM
+PTS
+Spill
+Lagre
+Gaa Ut
+Hopp Over
+RUNDE
+Mot
+Fullstendig Liga
+Fullstendig Cup
+Komplette Semi-Finaler
+Komplette Kvart-Finaler
+Komplett Andre Omgang
+Komplett Forste Omgang
+Spill-Oppstart
+Seier
+Sammenlagt Seier
+Seier paa Borte-maal
+Behov For Reprise
+Behov for 2 Reprise
+Behov for 3 Reprise
+Behov for 4 Reprise
+Behov for 5 Reprise
+Seier etter Ekstra-Omgang
+Seier etter 2 Ekstra-Omgang
+Seier etter 3 Ekstra-Omgang
+Seier etter 4 Ekstra-Omgang
+Seier etter 5 Ekstra-Omgang
+E.E-T
+Straffer
+Oppstart
+Lagre Liga
+Lagre Cup
+Start Opp Liga
+Start Opp Cup
+Seier Paa Straffer
+!DesignCup
+Sett opp Cup
+Spill
+Avbryt
+Cup Navn
+Borte-Maal
+Runder
+Lagene
+Spill-Oppstart
+Ekstra-Tid
+Straffer
+Kvart-Finale
+Semi-Finale
+Finale
+Nei
+Ja
+Repris
+-
+1
+2
+2 BM
+-
+-
+-			
+Computer-nivaa
+Spiller Nivaa
+!ReplayData
+!MatchState
+Fortsett
+Avslutt
+Dommer 
+Bane 
+Vind 
+Kamp-Rapport
+onsker du aa gaa ut av denne Kampen?
+Mynt/Krone~nSpiller-Retning
+   
+   
+   
+   
+
+
+INGEN
+ Velg/Se Lag 
+Tid 
+Notater  
+Se Reprise
+Gaa Ut
+
+
+!MatchReport
+Fortsatt
+Spill-Oppstart
+Total
+Corner
+Innkast
+Maal-Spark
+Feil
+Straffer
+R'de Kort
+Gule Kort
+Direkte Fri-Spark
+Skader
+Innbyttere
+Prosentvis Spill
+Skudd mot maal
+Redninger
+Sm
+!Arcade
+Spill
+Avslutt
+Nivaa 1
+Nivaa 2
+Nivaa 3
+Nivaa 4
+Nivaa 5
+M
+MM
+DIFF
+NIVAA
+POENG
+TOTALT
+HoYESTE SCORE
+X1
+X2
+X3
+X4
+X5
+Arkade Utfordring
+SPILL OVER
+!SingleMatch
+enkeltkamp
+Navn
+Lag
+Fart
+Spill
+Velg Lag
+Avslutt
+Computer
+Spiller 1
+Spiller 2
+Vennskapelig
+Fri Trening
+Straffe-Trening for 1 Spiller
+Straffe-Trening for 2 Spillere
+Best Av
+Trening
+!PickRef
+Velg Dommer
+Tilfeldig
+Insert Amigados disk in drive df0:
+Insert Smalldos disk in drive df0:
+File not found
+Enter new name of disk
+!Ko3Test
+Goal! Demo copyright (C) Dino Dini 1993, All Rights Reserved.
+Pitch Browser
+View Graphic File
+Quit
+Test Sprites
+Pitch Map Editor
+Make Pitch File
+Wipe Disk
+Read Amigados Files
+Run
+Tactic Editor
+Load pitch map
+Save pitch map
+Load pitch file
+OK
+Cancel
+Select Pitch
+Pick Tactic File
+Load Team File
+GOAL! V1.5 BETA Demo 20-04-93~nCopyright (C) Dino Dini 1993. All Rights Reserved.
+The contents of this disk and the disk itself remain the absolute property of the Author (Dino Dini). The existence of this disk does not constitute publication of its contents. No part of the data or program on this disk is to be duplicated by any means whatsoever. The contents of this disk are to be treated as confidential. The following person has been charged with the resposibility of maintaining the security of this disk and its contents:
+!MakePitchFile
+Make Pitch File
+Number of Pitch Screens
+Pitch Map Loaded
+Clear Buffer
+Load Graphic File
+Save Smalldos File
+Load Pitch Map
+Save Pitch File
+Quit
+Map Width
+Map Height
+Name
+Bounce
+Friction
+Bump
+X Offset
+Y Offset
+Orientation
+Scale
+Load Attributes
+Horz
+Vert
+Full
+Half
+Load Amigados File
+Are you sure you wish to quit the Map Editor? You may loose any work not saved.
+Make Dual Pitch File
+Number of Pitch Files
+Load Pitch File
+Save Dual Pitch File
