@@ -36,13 +36,14 @@ BCLR_FA0F_OFFSETS = (0x001C1A, 0x00A75E)
 BCLR_FA0F_BYTES = bytes.fromhex("08B80000FA0F")
 NOP3_BYTES = bytes.fromhex("4E714E714E71")
 
-# Dynamic title-music driver calls (loaded from RAMCLUMP.RCL) -> 2x NOP for Phase 1
+# Dynamic title-music driver calls (kickoff.pc from RAMCLUMP.RCL):
+# init ($1c(a2)) -> trap #5; nop (patch $00FF8800/$00FF8802 -> MAIL_YM_REGS, start synth)
+# stop ($28(a2)) -> trap #6; nop (stop synth, clear MAIL_YM_REGS)
+# vbl tick ($000B34 = jsr $20(a2)) is left untouched.
 MUSIC_CALL_PATCHES = (
-    (0x000AB6, bytes.fromhex("4EAA001C")),  # jsr $1c(a2) init
-    (0x000B34, bytes.fromhex("4EAA0020")),  # jsr $20(a2) vbl tick
-    (0x000ADE, bytes.fromhex("4EAA0028")),  # jsr $28(a2) stop
+    (0x000AB6, bytes.fromhex("4EAA001C"), bytes.fromhex("4E454E71")),
+    (0x000ADE, bytes.fromhex("4EAA0028"), bytes.fromhex("4E464E71")),
 )
-NOP2_BYTES = bytes.fromhex("4E714E71")
 
 # Timer B raster wait ($001AE0..$001B06) -> XBIOS Vsync ($25) + bra.s $001B08
 TIMERB_WAIT_OFF = 0x001AE0
@@ -71,13 +72,13 @@ def patch_prog() -> bytes:
         )
         body[off : off + 6] = NOP3_BYTES
 
-    # Stub dynamic title-music driver calls for Phase 1
-    for off, expected in MUSIC_CALL_PATCHES:
+    # Hook dynamic title-music init/stop calls (leaving VBL tick untouched)
+    for off, expected, replacement in MUSIC_CALL_PATCHES:
         actual = bytes(body[off : off + 4])
         assert actual == expected, (
             f"Unexpected bytes at TEXT+${off:06X}: {actual.hex()} != {expected.hex()}"
         )
-        body[off : off + 4] = NOP2_BYTES
+        body[off : off + 4] = replacement
 
     # Replace Timer B raster wait with XBIOS Vsync ($25) + bra.s $1B08
     actual_tb = bytes(body[TIMERB_WAIT_OFF : TIMERB_WAIT_OFF + 10])

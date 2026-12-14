@@ -11,6 +11,8 @@ MAIL_SFX_GEN	equ	$0050F0		; 68000 increments on start/stop
 MAIL_SFX_BASE	equ	$0050F4		; uncompressed GOAL.SFX base ($EACB8)
 MAIL_SFX_TAB	equ	$0050F8		; sample offset table ptr ($EACBC)
 MAIL_SFX_SEQ	equ	$0050FC		; sequence word ptr ($EACD4), or 0=stop
+MAIL_YM_REGS	equ	$005140		; 16 bytes: YM2149 shadow regs 0..15
+MAIL_YM_ACTIVE	equ	$005150		; long: 1=YM2149 synth active, 0=stopped
 
 ; --- Hardware Registers ---
 D_FLAGS		equ	$F1A100
@@ -34,6 +36,23 @@ OVERRIDE_DATA	equ	$F1C830
 ISR_TICK	equ	$F1C834
 DC_AVG		equ	$F1C838
 REPEAT_CNT	equ	$F1C83C
+YM_ACTIVE	equ	$F1C840
+YM_PER_A	equ	$F1C844
+YM_PER_B	equ	$F1C848
+YM_PER_C	equ	$F1C84C
+YM_PER_N	equ	$F1C850
+YM_MIX		equ	$F1C854
+YM_VOL_A	equ	$F1C858
+YM_VOL_B	equ	$F1C85C
+YM_VOL_C	equ	$F1C860
+YM_CNT_A	equ	$F1C864
+YM_CNT_B	equ	$F1C868
+YM_CNT_C	equ	$F1C86C
+YM_CNT_N	equ	$F1C870
+YM_OUT_A	equ	$F1C874
+YM_OUT_B	equ	$F1C878
+YM_OUT_C	equ	$F1C87C
+YM_LFSR		equ	$F1C880
 
 ; --- Vectors (16 bytes for CPU int -> vec_i2s at exact offset +$10 = $F1B010) ---
 vec_cpu:
@@ -66,16 +85,19 @@ dsp_main:
 	; Init Bank 1 stack pointer
 	movei	#$F1CE80,r31
 
-	; Zero DSP SRAM state ($F1C800..$F1C83C)
+	; Zero DSP SRAM state ($F1C800..$F1C880)
 	movei	#DSP_WAKE_FLAG,r0
 	moveq	#0,r1
-	moveq	#16,r2
+	movei	#33,r2
 .clr_sram:
 	store	r1,(r0)
 	addq	#4,r0
 	subq	#1,r2
 	jr	ne,.clr_sram
 	nop
+	movei	#YM_LFSR,r0
+	moveq	#1,r1
+	store	r1,(r0)
 
 main_loop:
 	; Poll internal SRAM DSP_WAKE_FLAG (zero DRAM bus polling)
@@ -87,6 +109,116 @@ main_loop:
 	nop
 	moveq	#0,r1
 	store	r1,(r0)
+
+	; 0. Poll YM2149 shadow registers if MAIL_YM_ACTIVE != 0
+	movei	#MAIL_YM_ACTIVE,r2
+	load	(r2),r3
+	movei	#YM_ACTIVE,r4
+	store	r3,(r4)
+	cmpq	#0,r3
+	movei	#.ym_skip_poll,r15
+	jump	eq,(r15)
+	nop
+
+	movei	#MAIL_YM_REGS,r2
+	load	(r2),r4			; r4 = [reg0 | reg1 | reg2 | reg3]
+	addq	#4,r2
+	load	(r2),r5			; r5 = [reg4 | reg5 | reg6 | reg7]
+	addq	#4,r2
+	load	(r2),r6			; r6 = [reg8 | reg9 | reg10 | reg11]
+	or	r6,r6
+
+	; Channel A period: ((reg1 & $0F) << 8) | reg0, clamp >= 12, << 8
+	move	r4,r7
+	shrq	#24,r7			; reg0
+	move	r4,r8
+	shrq	#16,r8
+	moveq	#$0F,r9
+	and	r9,r8			; reg1 & $0F
+	shlq	#8,r8
+	or	r8,r7
+	moveq	#12,r10
+	cmp	r10,r7
+	jr	pl,.ym_pa_ok
+	nop
+	move	r10,r7
+.ym_pa_ok:
+	shlq	#8,r7
+	movei	#YM_PER_A,r11
+	store	r7,(r11)
+
+	; Channel B period: ((reg3 & $0F) << 8) | reg2, clamp >= 12, << 8
+	move	r4,r7
+	shrq	#8,r7
+	movei	#$FF,r12
+	and	r12,r7			; reg2
+	move	r4,r8
+	and	r9,r8			; reg3 & $0F
+	shlq	#8,r8
+	or	r8,r7
+	cmp	r10,r7
+	jr	pl,.ym_pb_ok
+	nop
+	move	r10,r7
+.ym_pb_ok:
+	shlq	#8,r7
+	movei	#YM_PER_B,r11
+	store	r7,(r11)
+
+	; Channel C period: ((reg5 & $0F) << 8) | reg4, clamp >= 12, << 8
+	move	r5,r7
+	shrq	#24,r7			; reg4
+	move	r5,r8
+	shrq	#16,r8
+	and	r9,r8			; reg5 & $0F
+	shlq	#8,r8
+	or	r8,r7
+	cmp	r10,r7
+	jr	pl,.ym_pc_ok
+	nop
+	move	r10,r7
+.ym_pc_ok:
+	shlq	#8,r7
+	movei	#YM_PER_C,r11
+	store	r7,(r11)
+
+	; Noise period: reg6 & $1F, clamp >= 1, << 8
+	move	r5,r7
+	shrq	#8,r7
+	moveq	#$1F,r10
+	and	r10,r7
+	cmpq	#1,r7
+	jr	pl,.ym_pn_ok
+	nop
+	moveq	#1,r7
+.ym_pn_ok:
+	shlq	#8,r7
+	movei	#YM_PER_N,r11
+	store	r7,(r11)
+
+	; Mixer: reg7 & $3F
+	movei	#$3F,r10
+	and	r10,r5
+	movei	#YM_MIX,r11
+	store	r5,(r11)
+
+	; Volumes A, B, C: reg8..10 & $0F
+	move	r6,r7
+	shrq	#24,r7
+	and	r9,r7
+	movei	#YM_VOL_A,r11
+	store	r7,(r11)
+	move	r6,r7
+	shrq	#16,r7
+	and	r9,r7
+	movei	#YM_VOL_B,r11
+	store	r7,(r11)
+	move	r6,r7
+	shrq	#8,r7
+	and	r9,r7
+	movei	#YM_VOL_C,r11
+	store	r7,(r11)
+.ym_skip_poll:
 
 	; 1. Check DRAM MAIL_SFX_GEN for new start/stop command
 	movei	#MAIL_SFX_GEN,r2
@@ -357,6 +489,116 @@ seq_next:
 	movei	#CUR_PHASE,r0
 	moveq	#0,r1
 	store	r1,(r0)
+
+	; 0. Poll YM2149 shadow registers if MAIL_YM_ACTIVE != 0
+	movei	#MAIL_YM_ACTIVE,r2
+	load	(r2),r3
+	movei	#YM_ACTIVE,r4
+	store	r3,(r4)
+	cmpq	#0,r3
+	movei	#.ym_skip_poll,r15
+	jump	eq,(r15)
+	nop
+
+	movei	#MAIL_YM_REGS,r2
+	load	(r2),r4			; r4 = [reg0 | reg1 | reg2 | reg3]
+	addq	#4,r2
+	load	(r2),r5			; r5 = [reg4 | reg5 | reg6 | reg7]
+	addq	#4,r2
+	load	(r2),r6			; r6 = [reg8 | reg9 | reg10 | reg11]
+	or	r6,r6
+
+	; Channel A period: ((reg1 & $0F) << 8) | reg0, clamp >= 12, << 8
+	move	r4,r7
+	shrq	#24,r7			; reg0
+	move	r4,r8
+	shrq	#16,r8
+	moveq	#$0F,r9
+	and	r9,r8			; reg1 & $0F
+	shlq	#8,r8
+	or	r8,r7
+	moveq	#12,r10
+	cmp	r10,r7
+	jr	pl,.ym_pa_ok
+	nop
+	move	r10,r7
+.ym_pa_ok:
+	shlq	#8,r7
+	movei	#YM_PER_A,r11
+	store	r7,(r11)
+
+	; Channel B period: ((reg3 & $0F) << 8) | reg2, clamp >= 12, << 8
+	move	r4,r7
+	shrq	#8,r7
+	movei	#$FF,r12
+	and	r12,r7			; reg2
+	move	r4,r8
+	and	r9,r8			; reg3 & $0F
+	shlq	#8,r8
+	or	r8,r7
+	cmp	r10,r7
+	jr	pl,.ym_pb_ok
+	nop
+	move	r10,r7
+.ym_pb_ok:
+	shlq	#8,r7
+	movei	#YM_PER_B,r11
+	store	r7,(r11)
+
+	; Channel C period: ((reg5 & $0F) << 8) | reg4, clamp >= 12, << 8
+	move	r5,r7
+	shrq	#24,r7			; reg4
+	move	r5,r8
+	shrq	#16,r8
+	and	r9,r8			; reg5 & $0F
+	shlq	#8,r8
+	or	r8,r7
+	cmp	r10,r7
+	jr	pl,.ym_pc_ok
+	nop
+	move	r10,r7
+.ym_pc_ok:
+	shlq	#8,r7
+	movei	#YM_PER_C,r11
+	store	r7,(r11)
+
+	; Noise period: reg6 & $1F, clamp >= 1, << 8
+	move	r5,r7
+	shrq	#8,r7
+	moveq	#$1F,r10
+	and	r10,r7
+	cmpq	#1,r7
+	jr	pl,.ym_pn_ok
+	nop
+	moveq	#1,r7
+.ym_pn_ok:
+	shlq	#8,r7
+	movei	#YM_PER_N,r11
+	store	r7,(r11)
+
+	; Mixer: reg7 & $3F
+	movei	#$3F,r10
+	and	r10,r5
+	movei	#YM_MIX,r11
+	store	r5,(r11)
+
+	; Volumes A, B, C: reg8..10 & $0F
+	move	r6,r7
+	shrq	#24,r7
+	and	r9,r7
+	movei	#YM_VOL_A,r11
+	store	r7,(r11)
+	move	r6,r7
+	shrq	#16,r7
+	and	r9,r7
+	movei	#YM_VOL_B,r11
+	store	r7,(r11)
+	move	r6,r7
+	shrq	#8,r7
+	and	r9,r7
+	movei	#YM_VOL_C,r11
+	store	r7,(r11)
+.ym_skip_poll:
 	movei	#CUR_NIB_HALF,r0
 	store	r1,(r0)
 	movei	#CUR_PTR,r0
@@ -488,6 +730,191 @@ isr_silence:
 	store	r3,(r2)
 
 isr_output:
+	; Mix YM2149 PSG synth if YM_ACTIVE != 0
+	movei	#YM_ACTIVE,r0
+	load	(r0),r1
+	cmpq	#0,r1
+	movei	#.ym_synth_done,r15
+	jump	eq,(r15)
+	nop
+
+	movei	#3081,r10		; tone step Q8 (250000 / 20774 << 8)
+	; Channel A tone
+	movei	#YM_CNT_A,r0
+	load	(r0),r1
+	sub	r10,r1
+	cmpq	#0,r1
+	movei	#.ym_ta_ok,r15
+	jump	pl,(r15)
+	nop
+	movei	#YM_PER_A,r2
+	load	(r2),r4
+	add	r4,r1
+	cmpq	#0,r1
+	jr	pl,.ym_ta_pos
+	nop
+	moveq	#0,r1
+.ym_ta_pos:
+	movei	#YM_OUT_A,r2
+	load	(r2),r4
+	moveq	#1,r5
+	xor	r5,r4
+	store	r4,(r2)
+.ym_ta_ok:
+	store	r1,(r0)
+
+	; Channel B tone
+	movei	#YM_CNT_B,r0
+	load	(r0),r1
+	sub	r10,r1
+	cmpq	#0,r1
+	movei	#.ym_tb_ok,r15
+	jump	pl,(r15)
+	nop
+	movei	#YM_PER_B,r2
+	load	(r2),r4
+	add	r4,r1
+	cmpq	#0,r1
+	jr	pl,.ym_tb_pos
+	nop
+	moveq	#0,r1
+.ym_tb_pos:
+	movei	#YM_OUT_B,r2
+	load	(r2),r4
+	moveq	#1,r5
+	xor	r5,r4
+	store	r4,(r2)
+.ym_tb_ok:
+	store	r1,(r0)
+
+	; Channel C tone
+	movei	#YM_CNT_C,r0
+	load	(r0),r1
+	sub	r10,r1
+	cmpq	#0,r1
+	movei	#.ym_tc_ok,r15
+	jump	pl,(r15)
+	nop
+	movei	#YM_PER_C,r2
+	load	(r2),r4
+	add	r4,r1
+	cmpq	#0,r1
+	jr	pl,.ym_tc_pos
+	nop
+	moveq	#0,r1
+.ym_tc_pos:
+	movei	#YM_OUT_C,r2
+	load	(r2),r4
+	moveq	#1,r5
+	xor	r5,r4
+	store	r4,(r2)
+.ym_tc_ok:
+	store	r1,(r0)
+
+	; Noise LFSR (step Q8 = 1540)
+	movei	#1540,r10
+	movei	#YM_CNT_N,r0
+	load	(r0),r1
+	sub	r10,r1
+	cmpq	#0,r1
+	movei	#.ym_tn_ok,r15
+	jump	pl,(r15)
+	nop
+	movei	#YM_PER_N,r2
+	load	(r2),r4
+	add	r4,r1
+	cmpq	#0,r1
+	jr	pl,.ym_tn_pos
+	nop
+	moveq	#0,r1
+.ym_tn_pos:
+	movei	#YM_LFSR,r2
+	load	(r2),r4
+	move	r4,r5
+	shrq	#3,r5
+	xor	r4,r5
+	moveq	#1,r6
+	and	r6,r5
+	shrq	#1,r4
+	shlq	#16,r5
+	or	r5,r4
+	store	r4,(r2)
+.ym_tn_ok:
+	store	r1,(r0)
+
+	; Mix A, B, C -> add to r3
+	movei	#YM_MIX,r0
+	load	(r0),r10		; r10 = mix
+	movei	#YM_LFSR,r0
+	load	(r0),r11
+	moveq	#1,r12
+	and	r12,r11			; r11 = noise bit (0 or 1)
+	movei	#YM_PSG_VOL,r13
+
+	; Ch A
+	movei	#YM_OUT_A,r0
+	load	(r0),r4
+	move	r10,r5
+	and	r12,r5			; mix bit 0
+	or	r5,r4
+	move	r10,r5
+	shrq	#3,r5
+	and	r12,r5			; mix bit 3
+	or	r11,r5
+	and	r5,r4
+	cmpq	#0,r4
+	jr	eq,.ym_mix_b
+	nop
+	movei	#YM_VOL_A,r0
+	load	(r0),r6
+	shlq	#2,r6
+	add	r13,r6
+	load	(r6),r7
+	add	r7,r3
+.ym_mix_b:
+	movei	#YM_OUT_B,r0
+	load	(r0),r4
+	move	r10,r5
+	shrq	#1,r5
+	and	r12,r5			; mix bit 1
+	or	r5,r4
+	move	r10,r5
+	shrq	#4,r5
+	and	r12,r5			; mix bit 4
+	or	r11,r5
+	and	r5,r4
+	cmpq	#0,r4
+	jr	eq,.ym_mix_c
+	nop
+	movei	#YM_VOL_B,r0
+	load	(r0),r6
+	shlq	#2,r6
+	add	r13,r6
+	load	(r6),r7
+	add	r7,r3
+.ym_mix_c:
+	movei	#YM_OUT_C,r0
+	load	(r0),r4
+	move	r10,r5
+	shrq	#2,r5
+	and	r12,r5			; mix bit 2
+	or	r5,r4
+	move	r10,r5
+	shrq	#5,r5
+	and	r12,r5			; mix bit 5
+	or	r11,r5
+	and	r5,r4
+	cmpq	#0,r4
+	jr	eq,.ym_synth_done
+	nop
+	movei	#YM_VOL_C,r0
+	load	(r0),r6
+	shlq	#2,r6
+	add	r13,r6
+	load	(r6),r7
+	add	r7,r3
+.ym_synth_done:
+
 	; 1-pole DC blocker (Q8 fixed-point, alpha = 1/128 -> ~26 Hz HPF)
 	movei	#DC_AVG,r4
 	load	(r4),r5			; r5 = dc_q8
@@ -574,3 +1001,21 @@ YM_DAC_LUT:
 	dc.l	11200
 	dc.l	13000
 	dc.l	14600
+
+YM_PSG_VOL:
+	dc.l	0
+	dc.l	35
+	dc.l	50
+	dc.l	70
+	dc.l	100
+	dc.l	140
+	dc.l	200
+	dc.l	280
+	dc.l	400
+	dc.l	565
+	dc.l	800
+	dc.l	1130
+	dc.l	1600
+	dc.l	2260
+	dc.l	3200
+	dc.l	4500

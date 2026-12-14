@@ -95,6 +95,8 @@ MAIL_SFX_BASE	equ	$0050F4		; long ($EACB8)
 MAIL_SFX_TAB	equ	$0050F8		; long ($EACBC)
 MAIL_SFX_SEQ	equ	$0050FC		; long ($EACD4 or 0)
 VBL_QUEUE	equ	$005100		; 8 longs
+MAIL_YM_REGS	equ	$005140		; 16 bytes: YM2149 shadow regs 0..15
+MAIL_YM_ACTIVE	equ	$005150		; long: 1=YM2149 synth active, 0=stopped
 OPEN_FILES	equ	$005200		; 8 handles x 16 bytes
 LINEA_VARS	equ	$005300		; 128 bytes Line-A variable struct
 SPR_SAVEBUF	equ	$005400		; 272 bytes sprite under-cursor save buffer
@@ -161,6 +163,8 @@ start:
 	move.l	#vec_linea,$0028.w	; Line-A ($A000/$A003/$A005/$A00C/$A00D)
 	move.l	#vec_trap1,$0084.w	; TRAP #1 (GEMDOS)
 	move.l	#vec_trap4,$0090.w	; TRAP #4
+	move.l	#vec_trap5,$0094.w	; TRAP #5 (kickoff.pc YM2149 patch + init)
+	move.l	#vec_trap6,$0098.w	; TRAP #6 (kickoff.pc YM2149 stop)
 	move.l	#vec_trap13,$00B4.w	; TRAP #13 (BIOS)
 	move.l	#vec_trap14,$00B8.w	; TRAP #14 (XBIOS)
 	move.l	#vec_vbl,$0100.w	; Jaguar VI interrupt
@@ -1147,6 +1151,74 @@ la_draw_spr:
 ; TRAP #4 ($0090) & TRAP #13 ($00B4)
 ; ---------------------------------------------------------------------------
 vec_trap4:
+	rte
+
+; ---------------------------------------------------------------------------
+; TRAP #5: Runtime-patch kickoff.pc ($00FF8800/$00FF8802 -> MAIL_YM_REGS) & init
+; ---------------------------------------------------------------------------
+vec_trap5:
+	movem.l	d0-d7/a0-a6,-(sp)
+	movea.l	a2,a0
+	move.w	#($2700/2)-1,d7		; scan up to 10 KB (word-aligned)
+.ym_scan:
+	cmp.w	#$13FC,(a0)		; move.b #$rr, $00FF8800.l?
+	bne.s	.ym_next
+	tst.b	2(a0)
+	bne.s	.ym_next
+	cmp.l	#$00FF8800,4(a0)
+	bne.s	.ym_next
+
+	moveq	#0,d0
+	move.b	3(a0),d0		; YM2149 reg 0..15
+	and.w	#$0F,d0
+	add.l	#MAIL_YM_REGS,d0	; d0 = $00005140 + reg
+
+	; Overwrite move.b #$rr, $00FF8800.l (8 bytes) with 4x NOP
+	move.w	#$4E71,(a0)+
+	move.w	#$4E71,(a0)+
+	move.w	#$4E71,(a0)+
+	move.w	#$4E71,(a0)+
+
+	; Find following $00FF8802 within next 16 bytes (8 words) and patch to MAIL_YM_REGS+reg
+	movea.l	a0,a1
+	moveq	#7,d6
+.ym_find_dat:
+	cmp.l	#$00FF8802,(a1)
+	beq.s	.ym_patch_dat
+	addq.l	#2,a1
+	dbra	d6,.ym_find_dat
+	bra.s	.ym_scan_cont
+.ym_patch_dat:
+	move.l	d0,(a1)
+.ym_scan_cont:
+	subq.w	#4,d7			; already advanced 4 words
+	bmi.s	.ym_scan_done
+	bra.s	.ym_scan
+.ym_next:
+	addq.l	#2,a0
+	dbra	d7,.ym_scan
+.ym_scan_done:
+	lea	MAIL_YM_REGS,a0
+	clr.l	(a0)+
+	clr.l	(a0)+
+	clr.l	(a0)+
+	clr.l	(a0)+
+	move.l	#1,MAIL_YM_ACTIVE
+	movem.l	(sp)+,d0-d7/a0-a6
+	jsr	$1C(a2)
+	rte
+
+; ---------------------------------------------------------------------------
+; TRAP #6: Stop kickoff.pc & mute Jerry DSP YM2149 synth
+; ---------------------------------------------------------------------------
+vec_trap6:
+	jsr	$28(a2)
+	move.l	#0,MAIL_YM_ACTIVE
+	lea	MAIL_YM_REGS,a0
+	clr.l	(a0)+
+	clr.l	(a0)+
+	clr.l	(a0)+
+	clr.l	(a0)+
 	rte
 
 vec_trap13:
