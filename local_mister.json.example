@@ -1,0 +1,10 @@
+{
+  "host": "192.168.1.100",
+  "user": "root",
+  "rom_dir": "/media/fat/games/Jaguar/games/AI-Enhanced",
+  "mgl_dir": "/media/fat/_Console",
+  "rbf": "_Console/Jaguar",
+  "screenshots_dir": "/media/fat/screenshots/Jaguar",
+  "delay": 2,
+  "index": 1
+}

@@ -106,14 +106,26 @@ PERF_VC_SUM	equ	$005174		; long: sum of delta_vc half-lines
 PERF_VC_MAX	equ	$005178		; long: max delta_vc half-lines
 PERF_GPU_HL	equ	$00517C		; long: Tom GPU p2c duration in half-lines
 PERF_FLIPS	equ	$005180		; long: Setscreen physbase flips (VBL_COUNT >= 1580)
+KEY_PREV_MASK	equ	$005184		; long: previous frame's 6-bit keypad/special mask
+KEY_PENDING	equ	$005188		; long: queued GEMDOS (scan<<16)|ascii, or 0
+GPU_PITCH_EN	equ	$005190		; long: 1=render Amiga pitch, 0=skip
+GPU_PITCH_FB	equ	$005194		; long: $0A0000
+GPU_PITCH_X	equ	$005198		; long: Amiga camera X (0..1040)
+GPU_PITCH_Y	equ	$00519C		; long: Amiga camera Y (0..1416)
+GPU_PITCH_MAP	equ	$0051A0		; long: ROM ptr to tilemap
+GPU_PITCH_TILES	equ	$0051A4		; long: ROM ptr to 8bpp tiles
+PERF_PITCH_HL	equ	$0051A8		; long: Tom GPU pitch render duration (half-lines)
+GPU_PITCH_STRIDE equ	$0051AC		; long: map_w * 2 bytes per tilemap row
 OPEN_FILES	equ	$005200		; 8 handles x 16 bytes
 LINEA_VARS	equ	$005300		; 128 bytes Line-A variable struct
 SPR_SAVEBUF	equ	$005400		; 272 bytes sprite under-cursor save buffer
 
 OP_TEMPLATE	equ	$006000		; 64 bytes, phrase aligned
+OP_TEMPLATE_MATCH equ	$006040		; 64 bytes, phrase aligned (dual-layer pitch+ST)
 OP_ACTIVE	equ	$006100		; 64 bytes, phrase aligned
 ST_FB_DEFAULT	equ	$080000
 JAG_FB		equ	$090000
+JAG_PITCH_FB	equ	$0A0000		; 64,000 bytes 8bpp chunky Amiga pitch ($0A0000..$0AF9FF)
 PROG_BASE	equ	$0C4000
 PROG_TEXT_LEN	equ	136710
 PROG_DATA_LEN	equ	21044
@@ -168,6 +180,12 @@ start:
 	move.l	#0,(a0)+
 	dbra	d0,.clr_jagfb
 
+	lea	JAG_PITCH_FB,a0
+	move.w	#(64000/4)-1,d0
+.clr_pitchfb:
+	move.l	#0,(a0)+
+	dbra	d0,.clr_pitchfb
+
 	; Install 68000 exception & TRAP vectors
 	move.l	#vec_linea,$0028.w	; Line-A ($A000/$A003/$A005/$A00C/$A00D)
 	move.l	#vec_trap1,$0084.w	; TRAP #1 (GEMDOS)
@@ -216,7 +234,10 @@ load_gpu_p2c:
 
 	move.l	#0,A1_CLIP
 	move.l	#0,A1_PIXEL
+	move.l	#0,A1_STEP
+	move.l	#0,A1_FSTEP
 	move.l	#0,A2_PIXEL
+	move.l	#0,A2_STEP
 	move.l	#$FFFFFFFF,A2_MASK
 	move.l	#$00000028,A1_FLAGS	; PITCH1 | PIXEL32 | XADDPHR
 	move.l	#$00000028,A2_FLAGS
@@ -243,7 +264,10 @@ load_dsp_sfx:
 
 	move.l	#0,A1_CLIP
 	move.l	#0,A1_PIXEL
+	move.l	#0,A1_STEP
+	move.l	#0,A1_FSTEP
 	move.l	#0,A2_PIXEL
+	move.l	#0,A2_STEP
 	move.l	#$FFFFFFFF,A2_MASK
 	move.l	#$00000028,A1_FLAGS
 	move.l	#$00000028,A2_FLAGS
@@ -307,36 +331,36 @@ init_video:
 
 	lea	OP_TEMPLATE,a0
 
-	; Object 0 ($6000): BRANCH if VC < ypos_start -> STOP at $6030
-	move.l	#($0C06>>8),d0
+	; Object 0 ($6100): BRANCH if VC < ypos_start -> STOP at $6130 ($0C26)
+	move.l	#($0C26>>8),d0
 	move.w	d4,d1
 	lsl.w	#3,d1
 	swap	d1
 	clr.w	d1
 	swap	d1
-	or.l	#((($0C06&$FF)<<24)|$4000|3),d1
+	or.l	#((($0C26&$FF)<<24)|$4000|3),d1
 	move.l	d0,(a0)+
 	move.l	d1,(a0)+
 
-	; Object 1 ($6008): BRANCH if VC > ypos_end -> STOP at $6030
-	move.l	#($0C06>>8),d0
+	; Object 1 ($6108): BRANCH if VC > ypos_end -> STOP at $6130 ($0C26)
+	move.l	#($0C26>>8),d0
 	move.w	d3,d1
 	lsl.w	#3,d1
 	swap	d1
 	clr.w	d1
 	swap	d1
-	or.l	#((($0C06&$FF)<<24)|$8000|3),d1
+	or.l	#((($0C26&$FF)<<24)|$8000|3),d1
 	move.l	d0,(a0)+
 	move.l	d1,(a0)+
 
-	; Object 2 ($6010): BITMAP (320x200, 4bpp CLUT at $090000, XPOS=15, LINK=$6030)
-	move.l	#(($12000<<11)|($0C06>>8)),d0
+	; Object 2 ($6110): BITMAP (320x200, 4bpp CLUT at $090000, XPOS=15, LINK=$6130)
+	move.l	#(($12000<<11)|($0C26>>8)),d0
 	move.w	d4,d1
 	lsl.w	#3,d1
 	swap	d1
 	clr.w	d1
 	swap	d1
-	or.l	#((($0C06&$FF)<<24)|(200<<14)|0),d1
+	or.l	#((($0C26&$FF)<<24)|(200<<14)|0),d1
 	move.l	#(20>>4),d2
 	move.l	#(((20&$0F)<<28)|(20<<18)|(1<<15)|(2<<12)|15),d3
 	move.l	d0,(a0)+
@@ -344,7 +368,7 @@ init_video:
 	move.l	d2,(a0)+
 	move.l	d3,(a0)+
 
-	; Padding & STOP at $6030
+	; Padding & STOP at $6130
 	move.l	#0,(a0)+
 	move.l	#4,(a0)+
 	move.l	#0,(a0)+
@@ -352,6 +376,79 @@ init_video:
 	move.l	#0,(a0)+
 	move.l	#4,(a0)+
 
+	; Build dual-layer OP_TEMPLATE_MATCH ($6040): Amiga 8bpp pitch + transparent ST 4bpp FG
+	; Recompute d3 = ypos_end (d4 + 400), since d3 was clobbered above
+	move.w	d4,d3
+	add.w	#400,d3
+	lea	OP_TEMPLATE_MATCH,a0
+
+	; Object 0 ($6100): BRANCH if VC < ypos_start -> STOP at $6130 ($0C26)
+	move.l	#($0C26>>8),d0
+	move.w	d4,d1
+	lsl.w	#3,d1
+	swap	d1
+	clr.w	d1
+	swap	d1
+	or.l	#((($0C26&$FF)<<24)|$4000|3),d1
+	move.l	d0,(a0)+
+	move.l	d1,(a0)+
+
+	; Object 1 ($6108): BRANCH if VC > ypos_end -> STOP at $6130 ($0C26)
+	move.l	#($0C26>>8),d0
+	move.w	d3,d1
+	lsl.w	#3,d1
+	swap	d1
+	clr.w	d1
+	swap	d1
+	or.l	#((($0C26&$FF)<<24)|$8000|3),d1
+	move.l	d0,(a0)+
+	move.l	d1,(a0)+
+
+	; Object 2 ($6110): BITMAP 0 (320x200 8bpp Amiga pitch at $0A0000, LINK=$6120=$0C24, RELEASE=1)
+	move.l	#(($14000<<11)|($0C24>>8)),d0
+	move.w	d4,d1
+	lsl.w	#3,d1
+	swap	d1
+	clr.w	d1
+	swap	d1
+	or.l	#((($0C24&$FF)<<24)|(200<<14)|0),d1
+	move.l	#((1<<16)|(40>>4)),d2
+	move.l	#(((40&$0F)<<28)|(40<<18)|(1<<15)|(3<<12)|15),d3
+	move.l	d0,(a0)+
+	move.l	d1,(a0)+
+	move.l	d2,(a0)+
+	move.l	d3,(a0)+
+
+	; Object 3 ($6120): BITMAP 1 (320x200 4bpp ST FG at $090000, LINK=$6130=$0C26, TRANS=1, RELEASE=1)
+	move.l	#(($12000<<11)|($0C26>>8)),d0
+	move.w	d4,d1
+	lsl.w	#3,d1
+	swap	d1
+	clr.w	d1
+	swap	d1
+	or.l	#((($0C26&$FF)<<24)|(200<<14)|0),d1
+	move.l	#((1<<16)|(1<<15)|(20>>4)),d2
+	move.l	#(((20&$0F)<<28)|(20<<18)|(1<<15)|(2<<12)|15),d3
+	move.l	d0,(a0)+
+	move.l	d1,(a0)+
+	move.l	d2,(a0)+
+	move.l	d3,(a0)+
+
+	; STOP at $6130 & $6138
+	move.l	#0,(a0)+
+	move.l	#4,(a0)+
+	move.l	#0,(a0)+
+	move.l	#4,(a0)+
+
+	; Load 8-entry Amiga pitch palette into CLUT[16..23] ($F00420)
+	lea	amiga_vnorm1_rom,a0
+	lea	CLUT+32,a1
+	moveq	#7,d7
+.amiga_clut:
+	move.w	(a0)+,(a1)+
+	dbra	d7,.amiga_clut
+
+	lea	OP_TEMPLATE,a0
 	bsr	copy_op_list
 
 	move.l	#OP_ACTIVE,d0
@@ -366,7 +463,6 @@ init_video:
 	rts
 
 copy_op_list:
-	lea	OP_TEMPLATE,a0
 	lea	OP_ACTIVE,a1
 	moveq	#(64/4)-1,d0
 .cp_op:
@@ -374,13 +470,30 @@ copy_op_list:
 	dbra	d0,.cp_op
 	rts
 
+; Returns Z=0 (bne) if active match is running (all 4 views: vert/horiz x close/wide)
+check_pitch_active:
+	tst.w	$000EA9DE		; active match flag
+	beq.s	.not_act
+	moveq	#1,d0
+	rts
+.not_act:
+	moveq	#0,d0
+	rts
+
 ; ---------------------------------------------------------------------------
-; Jaguar VBL Interrupt ($0100) - fast! Tom GPU handles 4bpp p2c
+; Jaguar VBL Interrupt ($0100) - fast! Tom GPU handles 4bpp p2c + pitch
 ; ---------------------------------------------------------------------------
 vec_vbl:
 	movem.l	d0-d7/a0-a6,-(sp)
 
-	bsr	copy_op_list
+	bsr	check_pitch_active
+	beq.s	.op_single
+	lea	OP_TEMPLATE_MATCH,a0
+	bra.s	.op_copy
+.op_single:
+	lea	OP_TEMPLATE,a0
+.op_copy:
+	bsr.s	copy_op_list
 	move.l	#OP_ACTIVE,d0
 	swap	d0
 	move.l	d0,OLP
@@ -397,12 +510,75 @@ vec_vbl:
 	; Update 16-entry CLUT from ST_PAL_SHADOW
 	bsr	update_clut
 
-	; Trigger Tom GPU p2c if idle (G_CTRL bit 0 == 0)
+	; Trigger Tom GPU p2c (+ optional Amiga pitch) if idle (G_CTRL bit 0 == 0)
 	move.l	G_CTRL,d0
 	btst	#0,d0
-	bne.s	.gpu_busy
+	bne	.gpu_busy
 	move.l	ST_PHYSBASE,GPU_SRC_PTR
 	move.l	#JAG_FB,GPU_DST_PTR
+	bsr	check_pitch_active
+	beq	.gpu_no_pitch
+	moveq	#0,d1
+	tst.w	$000E693A		; bit 0 = wide/zoomed view
+	beq.s	.pv_no_zoom
+	addq.w	#1,d1
+.pv_no_zoom:
+	tst.w	$000E693C		; bit 1 = horizontal orientation
+	beq.s	.pv_no_horiz
+	addq.w	#2,d1
+.pv_no_horiz:
+	mulu.w	#24,d1
+	lea	pitch_view_table,a2
+	adda.l	d1,a2
+	movea.l	(a2)+,a1		; ROM base of active amiga_*_rom
+
+	; Update CLUT[16..23] ($F00420) for active pitch
+	movea.l	a1,a3
+	lea	CLUT+32,a4
+	moveq	#7,d7
+.pv_clut:
+	move.w	(a3)+,(a4)+
+	dbra	d7,.pv_clut
+
+	move.l	a1,d0
+	add.l	24(a1),d0		; +tilemap_off
+	move.l	d0,GPU_PITCH_MAP
+	move.l	a1,d0
+	add.l	28(a1),d0		; +tiles_off
+	move.l	d0,GPU_PITCH_TILES
+	move.l	(a2)+,GPU_PITCH_STRIDE	; stride
+	move.l	#1,GPU_PITCH_EN
+	move.l	#JAG_PITCH_FB,GPU_PITCH_FB
+
+	move.w	$000EA928,d0		; st_cam_x
+	ext.l	d0
+	add.l	(a2)+,d0		; +off_x
+	bpl.s	.px_min_ok
+	moveq	#0,d0
+.px_min_ok:
+	move.l	4(a2),d1		; max_x (note: a2 now points to off_y, max_x is +4)
+	cmp.l	d1,d0
+	ble.s	.px_max_ok
+	move.l	d1,d0
+.px_max_ok:
+	move.l	d0,GPU_PITCH_X
+
+	move.w	$000EA92C,d0		; st_cam_y
+	ext.l	d0
+	add.l	(a2)+,d0		; +off_y
+	bpl.s	.py_min_ok
+	moveq	#0,d0
+.py_min_ok:
+	move.l	4(a2),d1		; max_y (after off_y and max_x)
+	cmp.l	d1,d0
+	ble.s	.py_max_ok
+	move.l	d1,d0
+.py_max_ok:
+	move.l	d0,GPU_PITCH_Y
+	bra.s	.gpu_go
+.gpu_no_pitch:
+	clr.l	GPU_PITCH_EN
+.gpu_go:
 	move.l	#$00F03000,G_PC
 	move.l	#1,G_CTRL
 .gpu_busy:
@@ -423,8 +599,8 @@ vec_vbl:
 .vblq_next:
 	dbra	d7,.vblq_loop
 
-	; Keep Timer B shadow counters past scanline 200 so match/radar/HUD never stall
-	move.w	#8,$000EA9D4
+	; Keep Timer B shadow counters past scanline 200 (20*50=1000 close, 20*25=500 wide)
+	move.w	#20,$000EA9D4
 	move.w	#1,$000E7BDA
 
 	; Sync GOAL.SFX completion flag ($EACE0) with Jerry DSP MAIL_SFX_STATUS
@@ -571,6 +747,95 @@ poll_jagpad:
 	movea.l	d6,a1
 	jsr	(a1)
 .no_mousevec:
+	; Scan JagPad keypad 1/2/3/4 + PAUSE + OPTION (bit 8 = 1 always preserved)
+	moveq	#0,d0
+	move.w	#$81FE,JOYSTICK
+	nop
+	nop
+	move.w	JOYBUTS,d1
+	btst	#0,d1			; PAUSE
+	bne.s	.k_no_pause
+	bset	#4,d0
+.k_no_pause:
+	move.w	#$81FD,JOYSTICK
+	nop
+	nop
+	move.w	JOYSTICK,d1
+	btst	#11,d1			; Keypad 1
+	bne.s	.k_no_1
+	bset	#0,d0
+.k_no_1:
+	btst	#10,d1			; Keypad 4
+	bne.s	.k_no_4
+	bset	#3,d0
+.k_no_4:
+	move.w	#$81FB,JOYSTICK
+	nop
+	nop
+	move.w	JOYSTICK,d1
+	btst	#11,d1			; Keypad 2
+	bne.s	.k_no_2
+	bset	#1,d0
+.k_no_2:
+	btst	#10,d1			; Keypad 5
+	bne.s	.k_no_5
+	bset	#6,d0
+.k_no_5:
+	move.w	#$81F7,JOYSTICK
+	nop
+	nop
+	move.w	JOYSTICK,d1
+	move.w	JOYBUTS,d2
+	btst	#11,d1			; Keypad 3
+	bne.s	.k_no_3
+	bset	#2,d0
+.k_no_3:
+	btst	#1,d2			; OPTION
+	bne.s	.k_no_opt
+	bset	#5,d0
+.k_no_opt:
+	move.w	#$81FE,JOYSTICK
+
+	move.l	KEY_PREV_MASK,d1
+	not.l	d1
+	and.l	d0,d1			; rising edges
+	move.l	d0,KEY_PREV_MASK
+	beq.s	.k_done
+
+	btst	#0,d1
+	beq.s	.k_chk2
+	move.l	#$002D0078,KEY_PENDING	; 'x' (toggle scanner size)
+	bra.s	.k_done
+.k_chk2:
+	btst	#1,d1
+	beq.s	.k_chk3
+	move.l	#$002E0063,KEY_PENDING	; 'c' (swap scanner position)
+	bra.s	.k_done
+.k_chk3:
+	btst	#2,d1
+	beq.s	.k_chk4
+	move.l	#$00200064,KEY_PENDING	; 'd' (toggle scanner on/off)
+	bra.s	.k_done
+.k_chk4:
+	btst	#3,d1
+	beq.s	.k_chk_p
+	move.l	#$002F0076,KEY_PENDING	; 'v' (toggle numbers/blobs)
+	bra.s	.k_done
+.k_chk_p:
+	btst	#4,d1
+	beq.s	.k_chk_esc
+	move.l	#$00190070,KEY_PENDING	; 'p' (pause match)
+	bra.s	.k_done
+.k_chk_esc:
+	btst	#5,d1
+	beq.s	.k_chk_5
+	move.l	#$0001001B,KEY_PENDING	; ESC (quit/abort match)
+	bra.s	.k_done
+.k_chk_5:
+	btst	#6,d1
+	beq.s	.k_done
+	move.l	#$00390020,KEY_PENDING	; SPACE (toggle close-up/wide view)
+.k_done:
 	rts
 
 ; ---------------------------------------------------------------------------
@@ -1249,6 +1514,10 @@ vec_trap1:
 
 	cmp.w	#$00,d0			; Pterm0
 	beq.w	.gem_pterm
+	cmp.w	#$07,d0			; Crawcin
+	beq.w	.gem_crawcin
+	cmp.w	#$0B,d0			; Cconis
+	beq.w	.gem_cconis
 	cmp.w	#$0E,d0			; Dsetdrv
 	beq.w	.gem_dsetdrv
 	cmp.w	#$1A,d0			; Fsetdta
@@ -1287,6 +1556,15 @@ vec_trap1:
 	rte
 .gem_pterm:
 	bra.s	.gem_pterm
+.gem_cconis:
+	tst.l	KEY_PENDING
+	bne.s	.gem_neg1
+	moveq	#0,d0
+	rte
+.gem_crawcin:
+	move.l	KEY_PENDING,d0
+	clr.l	KEY_PENDING
+	rte
 .gem_dsetdrv:
 	moveq	#1,d0
 	rte
@@ -1879,5 +2157,29 @@ dsp_sfx_end:
 prog_image_rom:
 	.incbin	"work/prog_image.bin"
 	.phrase
+	.phrase
 romfs_rom:
 	.incbin	"work/romfs.bin"
+	.phrase
+amiga_vnorm1_rom:
+	.incbin	"work/amiga_vnorm1.bin"
+	.phrase
+amiga_vnorm2_rom:
+	.incbin	"work/amiga_vnorm2.bin"
+	.phrase
+amiga_hnorm1_rom:
+	.incbin	"work/amiga_hnorm1.bin"
+	.phrase
+amiga_hnorm2_rom:
+	.incbin	"work/amiga_hnorm2.bin"
+
+	.long
+pitch_view_table:
+	; Entry 0: vertical close-up (vnorm1: 85x101)
+	dc.l	amiga_vnorm1_rom, 170, 224, 112, 1040, 1416
+	; Entry 1: vertical wide (vnorm2: 43x51)
+	dc.l	amiga_vnorm2_rom, 86, 116, 60, 368, 616
+	; Entry 2: horizontal close-up (hnorm1: 100x82)
+	dc.l	amiga_hnorm1_rom, 200, 112, 224, 1280, 1112
+	; Entry 3: horizontal wide (hnorm2: 51x43)
+	dc.l	amiga_hnorm2_rom, 102, 60, 116, 496, 488

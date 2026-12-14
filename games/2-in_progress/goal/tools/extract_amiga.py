@@ -115,6 +115,71 @@ def decode_ilbm(chunk: bytes) -> dict | None:
     }
 
 
+def parse_amiga_dir(data: bytes) -> list[tuple[str, int, int]]:
+    """Parse custom 16-byte directory entries at offset 0x0400."""
+    entries: list[tuple[str, int, int]] = []
+    pos = 0x0400
+    while pos + 16 <= len(data) and data[pos] != 0:
+        entry = data[pos : pos + 16]
+        name = entry[:12].split(b"\x00")[0].decode("ascii", errors="replace")
+        unit, sz = struct.unpack_from(">HH", entry, 12)
+        entries.append((name, unit * 32, sz))
+        pos += 16
+    return entries
+
+
+def decode_pit(pit_bytes: bytes):
+    """Decode an Amiga .pit pitch file into a full paletted PIL Image."""
+    if Image is None:
+        return None
+    map_w, map_h = struct.unpack_from(">HH", pit_bytes, 0x1A)
+    map_bytes = map_w * map_h * 2
+    tilemap = struct.unpack_from(f">{map_w * map_h}H", pit_bytes, 0x1E)
+
+    tiles: list[bytes] = []
+    palette = None
+    pos = 0x1E + map_bytes
+    while pos + 12 <= len(pit_bytes):
+        if pit_bytes[pos : pos + 4] == b"FORM" and pit_bytes[pos + 8 : pos + 12] == b"ILBM":
+            sz = struct.unpack_from(">I", pit_bytes, pos + 4)[0]
+            chunk = pit_bytes[pos : pos + 8 + sz]
+            dec = decode_ilbm(chunk)
+            if dec is not None:
+                if palette is None:
+                    palette = dec["palette"]
+                w, h = dec["bmhd"]["w"], dec["bmhd"]["h"]
+                pix = dec["pixels"]
+                cols, rows = w // 16, h // 16
+                for ty in range(rows):
+                    for tx in range(cols):
+                        tile = bytearray(16 * 16)
+                        for py in range(16):
+                            src_off = (ty * 16 + py) * w + tx * 16
+                            tile[py * 16 : py * 16 + 16] = pix[src_off : src_off + 16]
+                        tiles.append(bytes(tile))
+            pos += 8 + sz
+        else:
+            pos += 2
+
+    if not tiles or palette is None:
+        return None
+
+    full_w, full_h = map_w * 16, map_h * 16
+    full_pix = bytearray(full_w * full_h)
+    blank = bytes(256)
+    for my in range(map_h):
+        for mx in range(map_w):
+            tidx = tilemap[my * map_w + mx]
+            tile = tiles[tidx] if tidx < len(tiles) else blank
+            for py in range(16):
+                dst_off = (my * 16 + py) * full_w + mx * 16
+                full_pix[dst_off : dst_off + 16] = tile[py * 16 : py * 16 + 16]
+
+    img = Image.frombytes("P", (full_w, full_h), bytes(full_pix))
+    img.putpalette(palette)
+    return img, map_w, map_h, len(tiles)
+
+
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -125,6 +190,35 @@ def main() -> int:
 
     for disk_num, adf in enumerate(adfs, start=1):
         data = adf.read_bytes()
+        dir_entries = parse_amiga_dir(data)
+        print(f"Disk {disk_num} ({adf.name}): {len(dir_entries)} directory entries")
+        if disk_num == 1:
+            sfx_dir = OUT_DIR / "sfx"
+            sfx_dir.mkdir(parents=True, exist_ok=True)
+            abs_files = [(n, o, s) for (n, o, s) in dir_entries if n.lower().endswith(".abs")]
+            print(f"  Extracting {len(abs_files)} .abs SFX:")
+            for name, off, sz in abs_files:
+                (sfx_dir / name).write_bytes(data[off : off + sz])
+                print(f"    {name:14s} {sz:5d} bytes (off=0x{off:06X})")
+        elif disk_num == 2:
+            pit_dir = OUT_DIR / "pitches"
+            pit_dir.mkdir(parents=True, exist_ok=True)
+            wanted = {"vnorm1.pit", "vwet1.pit", "vmuddy1.pit", "vwembl1.pit"}
+            for name, off, sz in dir_entries:
+                if name.lower() in wanted:
+                    pit_bytes = data[off : off + sz]
+                    (pit_dir / name).write_bytes(pit_bytes)
+                    print(f"  Extracted {name:14s} {sz:5d} bytes (off=0x{off:06X})")
+                    if name.lower() == "vnorm1.pit":
+                        res = decode_pit(pit_bytes)
+                        if res is not None:
+                            full_img, mw, mh, ntiles = res
+                            preview = full_img.resize((mw * 8, mh * 8), Image.NEAREST)
+                            preview.save(OUT_DIR / "vnorm1_preview.png")
+                            crop = full_img.crop((520, 708, 840, 908))
+                            crop.save(OUT_DIR / "vnorm1_center_crop.png")
+                            print(f"    Decoded vnorm1.pit: {mw}x{mh} tiles ({ntiles} unique) -> vnorm1_preview.png & vnorm1_center_crop.png")
+
         idx = 0
         ilbm_idx = 0
         while True:

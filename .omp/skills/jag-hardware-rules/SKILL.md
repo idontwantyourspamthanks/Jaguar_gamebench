@@ -51,6 +51,7 @@ Evidence tags: `[TechRef]` (`jag_tech_ref_manual.pdf`), `[UndergroundDox]` (`und
 - **`DMAEN` & `BUSHI` bans (`[HWBugs]`)**: Keep `D_FLAGS.DMAEN = 0` (else external load/store hangs DSP), `G_FLAGS.DMAEN = 0`, and `B_CMD.BUSHI = 0` (else OP line-buffer corruption / horizontal black stripes).
 - **Never stop GPU/DSP externally (`[HWBugs]`)**: Never write `G_CTRL = 0` or `D_CTRL = 0` from the 68000; signal the RISC via a semaphore/interrupt so it halts itself.
 - **GPU `G_HIDATA` clobbered (`[HWBugs]`)**: Any external GPU `load` (including inside a GPU interrupt) clobbers `G_HIDATA` (`$F02118`).
+- **Tom GPU `loadp` / `storep` (`G_HIDATA`) on MiSTerFPGA / real hardware (`[verified]`)**: `loadp (Rn), Rd` is an asynchronous external read whose scoreboard tracks `Rd` and NOT `G_HIDATA` (`$F02118`), and MiSTerFPGA (`Jaguar_20260811.rbf`) exhibited severe vertical-column corruption with `loadp`/`storep` while BigPEmu masked it. Prefer standard 32-bit `load`/`store` for Tom GPU external transfers unless verified on MiSTerFPGA / real silicon.
 - **DSP `MMULT` address limit (`[HWBugs]`)**: DSP matrix multiply (`G_MTXA`/`D_MTXA`) only addresses the **lower 4 KB** of DSP RAM (`$F1Bxxx`).
 - **RISC jumps (`[HWBugs]`)**: `jr`/`jump` only execute reliably from internal GPU/DSP RAM.
 - **Blitter errata (`[HWBugs]`)**:

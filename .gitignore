@@ -54,3 +54,4 @@ __pycache__/
 *.pyc
 .venv/
 **/local_*
+!/local_mister.json.example

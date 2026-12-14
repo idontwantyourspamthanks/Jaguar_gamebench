@@ -37,3 +37,10 @@ BigPEmu is more forgiving than real Jaguar silicon on several points — verify 
 - [ ] **`DMAEN = 0`** in `G_FLAGS` / `D_FLAGS` (per `HWBugs.pdf`).
 - [ ] **Explicit DRAM clearing** of BSS/buffers at boot (real DRAM powers up with garbage, unlike zeroed emulator RAM).
 - [ ] **Title screen credit**: discreet `enhanced by dad_prg vX.Y` present on ported/enhanced releases.
+
+## 4. MiSTerFPGA Real-Hardware Verification (`tools/mister.py`)
+
+When a MiSTerFPGA box is configured in git-ignored `local_mister.json` (see `local_mister.json.example`):
+1. **Deploy & Boot**: `python3 tools/mister.py run <rom.j64> --name <Name> --wait 20 --out work/mister_shot.png`
+   - Streams the ROM over SSH (`cat > ... && sync`, avoiding `scp` stalls), writes `/media/fat/_Console/<Name>.mgl` (`delay="2" type="f" index="1"`), boots via `/dev/MiSTer_cmd`, and grabs a real FPGA HDMI screenshot.
+2. **Inspect**: View `work/mister_shot.png` directly to catch FPGA/silicon-only issues that BigPEmu masks (e.g., `loadp`/`storep`/`G_HIDATA` hazards, stale Blitter step registers, uninitialized DRAM).

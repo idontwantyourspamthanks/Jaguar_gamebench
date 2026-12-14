@@ -27,8 +27,9 @@ def main() -> int:
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. Patch PROG & pack ROM filesystem
+    # 1. Patch PROG, pack ROM filesystem, & pack Amiga pitch
     run([sys.executable, str(GAME_DIR / "tools/pack_romfs.py")])
+    run([sys.executable, str(GAME_DIR / "tools/pack_amiga_pitch.py")])
 
     # 2. Static hardware-rule scan
     run([sys.executable, str(TOOLS / "jag_hwscan.py"), str(SRC_DIR)])
