@@ -1,0 +1,4 @@
+frames=650
+exec_time_s=0.000000
+is_ntsc=1
+inputs_applied=42
