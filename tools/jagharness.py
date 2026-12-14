@@ -82,6 +82,31 @@ def _raw_to_wav(raw_path: Path, wav_path: Path, rate: int = 48000, channels: int
         wf.writeframes(data)
 
 
+JAG_BTN = {
+    "PAUSE": 1 << 0,
+    "A": 1 << 1,
+    "UP": 1 << 2,
+    "DOWN": 1 << 3,
+    "LEFT": 1 << 4,
+    "RIGHT": 1 << 5,
+    "B": 1 << 6,
+    "STAR": 1 << 7,
+    "7": 1 << 8,
+    "4": 1 << 9,
+    "1": 1 << 10,
+    "C": 1 << 11,
+    "0": 1 << 12,
+    "8": 1 << 13,
+    "5": 1 << 14,
+    "2": 1 << 15,
+    "OPTION": 1 << 16,
+    "HASH": 1 << 17,
+    "9": 1 << 18,
+    "6": 1 << 19,
+    "3": 1 << 20,
+}
+
+
 class BigPEmu:
     """Managed headless BigPEmu instance on a private Xvfb display."""
 
@@ -98,6 +123,8 @@ class BigPEmu:
         vm_dump_addr: int = 0,
         vm_dump_size: int = 0,
         vm_watch_range: tuple[int, int] = (0, 0),
+        vm_bps: list[int] | None = None,
+        vm_inputs: list[tuple[int, int, int]] | None = None,
     ) -> None:
         self.rom = Path(rom).resolve()
         if not self.rom.is_file():
@@ -112,6 +139,8 @@ class BigPEmu:
         self.vm_dump_addr = vm_dump_addr
         self.vm_dump_size = vm_dump_size
         self.vm_watch_range = vm_watch_range
+        self.vm_bps = list(vm_bps or [])
+        self.vm_inputs = list(vm_inputs or [])
 
         self._scratch: Path | None = None
         self._raw_audio: Path | None = None
@@ -181,10 +210,17 @@ class BigPEmu:
             shutil.copy2(vm_src, self._scratch / "target.bigpcvm")
             userdata = self._scratch / "bigpemu_userdata" / "ScriptData"
             userdata.mkdir(parents=True, exist_ok=True)
+            lines = []
+            if self.vm_dump_frame > 0 or self.vm_dump_size > 0:
+                lines.append(f"dump {self.vm_dump_frame} {self.vm_dump_addr:x} {self.vm_dump_size:x}")
             w0, w1 = self.vm_watch_range
-            (userdata / "jagharness_cmd.txt").write_text(
-                f"{self.vm_dump_frame} {self.vm_dump_addr:x} {self.vm_dump_size:x} {w0:x} {w1:x}\n"
-            )
+            if w1 > w0:
+                lines.append(f"watch {w0:x} {w1:x}")
+            for bp in self.vm_bps:
+                lines.append(f"bp {bp:x}")
+            for f0, f1, mask in self.vm_inputs:
+                lines.append(f"input {f0} {f1} {mask:x}")
+            (userdata / "jagharness_cmd.txt").write_text("\n".join(lines) + "\n")
 
         cmd = [str(local_bin), str(launch_rom), "-localdata", *self.extra_args]
         self._proc = subprocess.Popen(
@@ -297,7 +333,7 @@ class BigPEmu:
         if self.vm_out_dir and self._scratch:
             userdata = self._scratch / "bigpemu_userdata" / "ScriptData"
             self.vm_out_dir.mkdir(parents=True, exist_ok=True)
-            for fname in ("jagharness_regs.txt", "jagharness_dram.bin", "jagharness_rw.log"):
+            for fname in ("jagharness_regs.txt", "jagharness_dram.bin", "jagharness_rw.log", "jagharness_prof.txt"):
                 src = userdata / fname
                 if src.exists():
                     shutil.copy2(src, self.vm_out_dir / fname)
