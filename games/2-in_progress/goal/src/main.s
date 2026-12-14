@@ -47,6 +47,10 @@ B_COUNT		equ	$F0223C
 JOYSTICK	equ	$F14000
 JOYBUTS		equ	$F14002
 CONFIG		equ	$F14002
+D_PC		equ	$F1A110
+D_CTRL		equ	$F1A114
+SCLK		equ	$F1A150
+SMODE		equ	$F1A154
 
 ; --- Video Constants (Atari Workshop InitVideo) ---
 NTSC_HMID	equ	823
@@ -76,15 +80,24 @@ DTA_PTR		equ	$005080		; long
 FS_IDX		equ	$005090		; long
 FS_PAT		equ	$005094		; 16 bytes
 KBDVECS		equ	$0050A0		; 36 bytes (joyvec at +$18 = $50B8)
+MAIL_SFX_STATUS	equ	$0050C0		; long (DSP writes 1=playing, 0=done)
 JOY_PKT		equ	$0050C8		; 4 bytes
+MOUSE_PKT	equ	$0050CC		; 4 bytes
 LAST_TRAP	equ	$0050D0		; long
 FOPEN_CNT	equ	$0050D4		; long
 FOPEN_RES	equ	$0050D8		; long
 GPU_SRC_PTR	equ	$0050E0		; long (read by Tom GPU)
 GPU_DST_PTR	equ	$0050E4		; long (read by Tom GPU)
+GPU_LUT_FLAG	equ	$0050E8		; long (read/written by Tom GPU)
+PREV_MBTN	equ	$0050EC		; word (previous mouse button state)
+MAIL_SFX_GEN	equ	$0050F0		; long (68k increments on start/stop)
+MAIL_SFX_BASE	equ	$0050F4		; long ($EACB8)
+MAIL_SFX_TAB	equ	$0050F8		; long ($EACBC)
+MAIL_SFX_SEQ	equ	$0050FC		; long ($EACD4 or 0)
 VBL_QUEUE	equ	$005100		; 8 longs
 OPEN_FILES	equ	$005200		; 8 handles x 16 bytes
 LINEA_VARS	equ	$005300		; 128 bytes Line-A variable struct
+SPR_SAVEBUF	equ	$005400		; 272 bytes sprite under-cursor save buffer
 
 OP_TEMPLATE	equ	$006000		; 64 bytes, phrase aligned
 OP_ACTIVE	equ	$006100		; 64 bytes, phrase aligned
@@ -113,9 +126,9 @@ start:
 	move.w	#0,BORD1
 	move.w	#0,BORD2
 
-	; Clear shim state $005000..$0053FF
+	; Clear shim state $005000..$0055FF
 	lea	$005000,a0
-	move.w	#($400/4)-1,d0
+	move.w	#($600/4)-1,d0
 .clr_shim:
 	move.l	#0,(a0)+
 	dbra	d0,.clr_shim
@@ -123,6 +136,10 @@ start:
 	; Init shim pointers & TOS low-memory vars
 	move.l	#ST_FB_DEFAULT,ST_PHYSBASE
 	move.l	#ST_FB_DEFAULT,ST_LOGBASE
+	; Init coalescing free-list heap at HEAP_START..HEAP_END
+	lea	HEAP_START,a0
+	move.l	#(HEAP_END-HEAP_START),(a0)
+	move.l	#0,4(a0)
 	move.l	#HEAP_START,HEAP_PTR
 	move.l	#VBL_QUEUE,$0456.w
 	move.w	#$0003,$0484.w
@@ -150,6 +167,9 @@ start:
 
 	; Load Tom GPU p2c binary ($F03000) via Blitter (64-bit phrase transfer, NO BUSHI)
 	bsr	load_gpu_p2c
+
+	; Load & start Jerry DSP audio driver ($F1B000) via Blitter (NO BUSHI)
+	bsr	load_dsp_sfx
 
 	; Copy PROG (TEXT + DATA) from ROM to $0C4000 and zero BSS
 	lea	prog_image_rom,a0
@@ -197,6 +217,38 @@ load_gpu_p2c:
 	move.l	B_CMD,d0
 	btst	#0,d0
 	beq.s	.wait_blit2
+	rts
+
+; ---------------------------------------------------------------------------
+; load_dsp_sfx: Blit dsp_sfx_rom -> $F1B000, set SCLK/SMODE, start Jerry DSP
+; ---------------------------------------------------------------------------
+load_dsp_sfx:
+.wait_dblit1:
+	move.l	B_CMD,d0
+	btst	#0,d0
+	beq.s	.wait_dblit1
+
+	move.l	#0,A1_CLIP
+	move.l	#0,A1_PIXEL
+	move.l	#0,A2_PIXEL
+	move.l	#$FFFFFFFF,A2_MASK
+	move.l	#$00000028,A1_FLAGS
+	move.l	#$00000028,A2_FLAGS
+	move.l	#$00F1B000,A1_BASE
+	move.l	#dsp_sfx_rom,A2_BASE
+	move.l	#((dsp_sfx_end-dsp_sfx_rom+7)/8)*2,d0
+	or.l	#$00010000,d0
+	move.l	d0,B_COUNT
+	move.l	#$01800001,B_CMD	; SRCEN | LFU_S (NO BUSHI)
+.wait_dblit2:
+	move.l	B_CMD,d0
+	btst	#0,d0
+	beq.s	.wait_dblit2
+
+	move.l	#19,SCLK		; 20,774 Hz I2S
+	move.l	#$15,SMODE		; Master, I2S, enable
+	move.l	#$00F1B000,D_PC
+	move.l	#1,D_CTRL
 	rts
 
 ; ---------------------------------------------------------------------------
@@ -354,6 +406,17 @@ vec_vbl:
 .vblq_next:
 	dbra	d7,.vblq_loop
 
+	; Keep Timer B shadow counters past scanline 200 so match/radar/HUD never stall
+	move.w	#8,$000EA9D4
+	move.w	#1,$000E7BDA
+
+	; Sync GOAL.SFX completion flag ($EACE0) with Jerry DSP MAIL_SFX_STATUS
+	tst.l	MAIL_SFX_STATUS
+	bne.s	.sfx_playing
+	move.w	#0,$000EACE0
+	move.w	#0,$000EACE2
+.sfx_playing:
+
 	movem.l	(sp)+,d0-d7/a0-a6
 	rte
 
@@ -426,36 +489,111 @@ poll_jagpad:
 	move.w	#$81FE,JOYSTICK
 
 	lea	JOY_PKT,a0
-	move.b	#$FE,(a0)
-	move.b	d2,1(a0)
-	move.b	#0,2(a0)
+	move.b	#$FF,(a0)		; ST Port 1 joystick packet ($E7B36/$E7B38)
+	move.b	#0,1(a0)
+	move.b	d2,2(a0)
 	movea.l	d6,a1
 	jsr	(a1)
 .no_joyvec:
+	; Also feed KBDVECS+$10 (mousevec) if installed
+	move.l	KBDVECS+$10,d6
+	beq	.no_mousevec
+
+	move.w	#$81FE,JOYSTICK
+	nop
+	nop
+	move.w	JOYSTICK,d0
+	move.w	JOYBUTS,d1
+
+	moveq	#0,d2			; dx
+	moveq	#0,d3			; dy
+	move.w	#$00F8,d4		; packet header | buttons (bit 1 = left btn)
+	btst	#8,d0			; Up
+	bne.s	.m_not_up
+	moveq	#-2,d3
+.m_not_up:
+	btst	#9,d0			; Down
+	bne.s	.m_not_down
+	moveq	#2,d3
+.m_not_down:
+	btst	#10,d0			; Left
+	bne.s	.m_not_left
+	moveq	#-2,d2
+.m_not_left:
+	btst	#11,d0			; Right
+	bne.s	.m_not_right
+	moveq	#2,d2
+.m_not_right:
+	btst	#1,d1			; Fire A
+	bne.s	.m_chk_b
+	bset	#1,d4
+.m_chk_b:
+	move.w	#$81FD,JOYSTICK
+	nop
+	nop
+	move.w	JOYBUTS,d1
+	btst	#1,d1			; Fire B
+	bne.s	.m_btn_done
+	bset	#1,d4
+.m_btn_done:
+	move.w	#$81FE,JOYSTICK
+
+	; Only send mouse packet if dx != 0, dy != 0, or button state changed
+	tst.w	d2
+	bne.s	.m_send
+	tst.w	d3
+	bne.s	.m_send
+	cmp.w	PREV_MBTN,d4
+	beq.s	.no_mousevec
+.m_send:
+	move.w	d4,PREV_MBTN
+	lea	MOUSE_PKT,a0
+	move.b	d4,(a0)
+	move.b	d2,1(a0)
+	move.b	d3,2(a0)
+	movea.l	d6,a1
+	jsr	(a1)
+.no_mousevec:
 	rts
 
 ; ---------------------------------------------------------------------------
 ; Line-A ($0028): $A000 Init, $A003 Line, $A005 Filled Rect, $A00C/$A00D Sprite
 ; ---------------------------------------------------------------------------
 vec_linea:
-	move.l	a0,-(sp)
-	movea.l	6(sp),a0		; PC of $A0xx opcode
-	move.w	(a0),d0			; opcode
-	addq.l	#2,6(sp)		; advance return PC past $A0xx
-	movea.l	(sp)+,a0
-
+	movem.l	d0/a0,-(sp)		; 8 bytes pushed; PC is at 10(sp)
+	movea.l	10(sp),a0
+	move.w	(a0),d0			; $A0xx opcode
+	addq.l	#2,10(sp)		; advance return PC past $A0xx
 	cmp.w	#$A000,d0
 	beq.s	.la_init
 	cmp.w	#$A005,d0
-	beq.s	.la_rect
+	beq.s	.la_do_rect
 	cmp.w	#$A003,d0
-	beq.w	.la_line
+	beq.s	.la_do_line
+	cmp.w	#$A00C,d0
+	beq.s	.la_do_undraw
+	cmp.w	#$A00D,d0
+	beq.s	.la_do_draw
+	movem.l	(sp)+,d0/a0
 	rte
 
 .la_init:
+	movem.l	(sp)+,d0/a0
 	move.l	#LINEA_VARS,d0
 	movea.l	d0,a0
 	rte
+.la_do_rect:
+	movem.l	(sp)+,d0/a0
+	bra.s	.la_rect
+.la_do_line:
+	movem.l	(sp)+,d0/a0
+	bra.w	.la_line
+.la_do_undraw:
+	movem.l	(sp)+,d0/a0
+	bra.w	la_undraw_spr
+.la_do_draw:
+	movem.l	(sp)+,d0/a0
+	bra.w	la_draw_spr
 
 ; --- $A005: Filled Rectangle in ST_LOGBASE (4bpp interleaved) ---
 .la_rect:
@@ -508,22 +646,11 @@ vec_linea:
 	bset	#3,d4
 .lr_cb_done:
 
-	; Fast path: full-width (X1=0, X2=319) and WMODE=0 (replace)
+	; Fast word-at-a-time path for all WMODE == 0 rectangles
 	tst.w	d6
-	bne.s	.lr_general
-	tst.w	d0
-	bne.s	.lr_general
-	cmp.w	#319,d2
-	bne.s	.lr_general
+	bne.w	.lr_general
 
-	; Build 4 plane fill words (0 or $FFFF) in d5..d7/a4 -> use stack or regs
-	; d4 = color bits 0..3; compute row addr = ST_LOGBASE + y*160
-	movea.l	ST_LOGBASE,a1
-	move.w	d1,d5
-	mulu.w	#160,d5
-	adda.l	d5,a1
-	sub.w	d1,d3			; row_count - 1
-	; Build 2 longs for the 4 words: p0|p1 in d5, p2|p3 in d6
+	; Build p0|p1 long in d5 and p2|p3 long in d6
 	moveq	#0,d5
 	btst	#0,d4
 	beq.s	.fp_p1
@@ -539,15 +666,142 @@ vec_linea:
 	or.l	#$FFFF0000,d6
 .fp_p3:
 	btst	#3,d4
-	beq.s	.fp_row
+	beq.s	.fp_p4
 	or.l	#$0000FFFF,d6
-.fp_row:
-	moveq	#19,d7			; 20 groups of 16px per row
-.fp_col:
+.fp_p4:
+	; Compute w1 = X1>>4, w2 = X2>>4
+	move.w	d0,d7
+	lsr.w	#4,d7			; w1
+	move.w	d2,d4
+	lsr.w	#4,d4			; w2
+	; left_mask = $FFFF >> (X1 & 15)
+	and.w	#15,d0
+	move.l	#$0000FFFF,a3
+	move.w	#$FFFF,a0
+	move.l	a3,-(sp)
+	move.w	#$FFFF,d0
+	move.w	LINEA_VARS+$26,d4
+	bpl.s	.lm_ok
+	moveq	#0,d4
+.lm_ok:
+	and.w	#15,d4
+	lsr.w	d4,d0			; d0 = left_mask
+	; right_mask = $FFFF << (15 - (X2 & 15))
+	move.w	d2,d4
+	and.w	#15,d4
+	eor.w	#15,d4
+	move.w	#$FFFF,d2
+	lsl.w	d4,d2			; d2 = right_mask
+	addq.l	#4,sp			; pop scratch
+
+	move.w	LINEA_VARS+$2A,d4
+	cmp.w	#319,d4
+	ble.s	.rw_ok
+	move.w	#319,d4
+.rw_ok:
+	lsr.w	#4,d4			; w2
+	; row_ptr = ST_LOGBASE + y1*160 + w1*8
+	movea.l	ST_LOGBASE,a1
+	move.w	d1,a0
+	mulu.w	#160,d1
+	adda.l	d1,a1
+	move.w	d7,d1
+	lsl.w	#3,d1
+	adda.w	d1,a1			; a1 = row start at w1
+	move.w	a0,d1
+	sub.w	d1,d3			; d3 = row_count - 1
+
+	sub.w	d7,d4			; d4 = w2 - w1
+	bne.s	.lr_multi_word
+
+	; Single-word span (w1 == w2): mask = left_mask & right_mask
+	and.w	d2,d0
+	move.w	d0,d1
+	swap	d0
+	move.w	d1,d0			; d0 = mask32
+	move.l	d0,d1
+	not.l	d1			; d1 = ~mask32
+	and.l	d0,d5			; fg01
+	and.l	d0,d6			; fg23
+.lr_1w_row:
+	move.l	(a1),d7
+	and.l	d1,d7
+	or.l	d5,d7
+	move.l	d7,(a1)+
+	move.l	(a1),d7
+	and.l	d1,d7
+	or.l	d6,d7
+	move.l	d7,(a1)+
+	adda.l	#160-8,a1
+	dbra	d3,.lr_1w_row
+	bra.w	.lr_done
+
+.lr_multi_word:
+	; d4 = w2 - w1 (>= 1); inner_count = d4 - 1
+	; Build left mask32 in d0, ~mask32 in d1, right mask32 in a3, ~rmask32 in a4
+	move.w	d0,d1
+	swap	d0
+	move.w	d1,d0			; left_mask32
+	move.l	d0,d1
+	not.l	d1			; ~left_mask32
+	move.w	d2,d7
+	swap	d2
+	move.w	d7,d2			; right_mask32
+	movea.l	d2,a3
+	not.l	d2
+	movea.l	d2,a4			; ~right_mask32
+	; Stride after w2+1 = 160 - (d4+1)*8
+	move.w	d4,d7
+	addq.w	#1,d7
+	lsl.w	#3,d7
+	move.w	#160,d2
+	sub.w	d7,d2			; row stride
+	subq.w	#2,d4			; inner dbra count (w2 - w1 - 2)
+	; Save fg01/fg23 for left and right on stack
+	move.l	d5,d7
+	and.l	d0,d7
+	move.l	d7,-(sp)		; 12(sp) = left fg01
+	move.l	d6,d7
+	and.l	d0,d7
+	move.l	d7,-(sp)		; 8(sp) = left fg23
+	move.l	a3,d0
+	move.l	d5,d7
+	and.l	d0,d7
+	move.l	d7,-(sp)		; 4(sp) = right fg01
+	move.l	d6,d7
+	and.l	d0,d7
+	move.l	d7,-(sp)		; 0(sp) = right fg23
+.lr_mw_row:
+	; Left partial word
+	move.l	(a1),d7
+	and.l	d1,d7
+	or.l	12(sp),d7
+	move.l	d7,(a1)+
+	move.l	(a1),d7
+	and.l	d1,d7
+	or.l	8(sp),d7
+	move.l	d7,(a1)+
+	; Interior full words
+	move.w	d4,d0
+	bmi.s	.lr_mw_right
+.lr_mw_mid:
 	move.l	d5,(a1)+
 	move.l	d6,(a1)+
-	dbra	d7,.fp_col
-	dbra	d3,.fp_row
+	dbra	d0,.lr_mw_mid
+.lr_mw_right:
+	; Right partial word
+	move.l	a4,d0
+	move.l	(a1),d7
+	and.l	d0,d7
+	or.l	4(sp),d7
+	move.l	d7,(a1)+
+	move.l	(a1),d7
+	and.l	d0,d7
+	or.l	0(sp),d7
+	move.l	d7,(a1)+
+	adda.w	d2,a1
+	dbra	d3,.lr_mw_row
+	lea	16(sp),sp
 	bra.s	.lr_done
 
 .lr_general:
@@ -749,6 +1003,146 @@ st_plot_px:
 	move.l	(sp)+,d0
 	rts
 
+; --- $A00C: Undraw Sprite ---
+la_undraw_spr:
+	movem.l	d0-d1/a0-a1,-(sp)
+	lea	SPR_SAVEBUF,a0
+	tst.w	6(a0)
+	beq.s	.us_done
+	move.w	(a0),d0			; rows - 1
+	movea.l	2(a0),a1		; dst in ST_LOGBASE
+	addq.l	#8,a0
+.us_row:
+	move.l	(a0)+,(a1)
+	move.l	(a0)+,4(a1)
+	move.l	(a0)+,8(a1)
+	move.l	(a0)+,12(a1)
+	adda.l	#160,a1
+	dbra	d0,.us_row
+	move.w	#0,SPR_SAVEBUF+6
+.us_done:
+	movem.l	(sp)+,d0-d1/a0-a1
+	rte
+
+; --- $A00D: Draw 16x16 Sprite (d0=x, d1=y, a0=SDB) ---
+la_draw_spr:
+	movem.l	d0-d7/a0-a4,-(sp)
+	sub.w	(a0),d0			; x -= xhot
+	sub.w	2(a0),d1		; y -= yhot
+	; Clamp/save up to 16 rows starting at max(0, y)
+	move.w	d1,d2			; y0
+	moveq	#15,d3			; height - 1
+	tst.w	d2
+	bpl.s	.ds_y_ok
+	add.w	d2,d3
+	bmi.w	.ds_done
+	moveq	#0,d2
+.ds_y_ok:
+	cmp.w	#199,d2
+	bgt.w	.ds_done
+	move.w	d2,d4
+	add.w	d3,d4
+	cmp.w	#199,d4
+	ble.s	.ds_h_ok
+	move.w	#199,d3
+	sub.w	d2,d3
+.ds_h_ok:
+	; Save 2 word-groups (16 bytes) per row starting at x_grp = clamp(x>>4, 0, 18)*8
+	move.w	d0,d4
+	asr.w	#4,d4
+	tst.w	d4
+	bpl.s	.ds_xg_ok
+	moveq	#0,d4
+.ds_xg_ok:
+	cmp.w	#18,d4
+	ble.s	.ds_xg_ok2
+	moveq	#18,d4
+.ds_xg_ok2:
+	lsl.w	#3,d4
+	movea.l	ST_LOGBASE,a1
+	move.w	d2,d5
+	mulu.w	#160,d5
+	adda.l	d5,a1
+	adda.w	d4,a1			; save base in ST_LOGBASE
+	lea	SPR_SAVEBUF,a3
+	move.w	d3,(a3)			; rows - 1
+	move.l	a1,2(a3)
+	move.w	#1,6(a3)
+	addq.l	#8,a3
+	move.w	d3,d5
+.ds_save_row:
+	move.l	(a1),(a3)+
+	move.l	4(a1),(a3)+
+	move.l	8(a1),(a3)+
+	move.l	12(a1),(a3)+
+	adda.l	#160,a1
+	dbra	d5,.ds_save_row
+
+	; Draw 16 rows of (bgmask.w, fgmask.w) at +10(a0)
+	move.w	6(a0),d5		; bgcol
+	move.w	8(a0),a4		; fgcol
+	lea	10(a0),a3		; mask pairs
+	movea.l	ST_LOGBASE,a1
+	moveq	#15,d2			; 16 sprite rows
+.ds_row:
+	move.w	(a3)+,d3		; bgmask
+	move.w	(a3)+,d6		; fgmask
+	tst.w	d1
+	bmi	.ds_next_row
+	cmp.w	#199,d1
+	bgt	.ds_next_row
+	move.w	d1,-(sp)
+	mulu.w	#160,d1
+	lea	(a1,d1.l),a2		; row ptr
+	move.w	(sp)+,d1
+	moveq	#15,d7			; bit 15..0
+.ds_col:
+	move.w	d0,d4
+	add.w	#15,d4
+	sub.w	d7,d4			; px = x + (15 - d7)
+	tst.w	d4
+	bmi.s	.ds_skip_px
+	cmp.w	#319,d4
+	bgt.s	.ds_skip_px
+	btst	d7,d6			; fgmask (16-bit data reg)
+	bne.s	.ds_fg
+	btst	d7,d3			; bgmask (16-bit data reg)
+	beq.s	.ds_skip_px
+	movem.l	d4/d6-d7/a2,-(sp)
+	move.w	d4,d7
+	lsr.w	#4,d7
+	lsl.w	#3,d7
+	adda.w	d7,a2
+	and.w	#15,d4
+	eor.w	#15,d4
+	move.w	d4,d7
+	move.w	d5,d4
+	moveq	#0,d6			; WMODE = 0
+	bsr	st_plot_px
+	movem.l	(sp)+,d4/d6-d7/a2
+	bra.s	.ds_skip_px
+.ds_fg:
+	movem.l	d4/d6-d7/a2,-(sp)
+	move.w	d4,d7
+	lsr.w	#4,d7
+	lsl.w	#3,d7
+	adda.w	d7,a2
+	and.w	#15,d4
+	eor.w	#15,d4
+	move.w	d4,d7
+	move.w	a4,d4
+	moveq	#0,d6			; WMODE = 0
+	bsr	st_plot_px
+	movem.l	(sp)+,d4/d6-d7/a2
+.ds_skip_px:
+	dbra	d7,.ds_col
+.ds_next_row:
+	addq.w	#1,d1
+	dbra	d2,.ds_row
+.ds_done:
+	movem.l	(sp)+,d0-d7/a0-a4
+	rte
+
 ; ---------------------------------------------------------------------------
 ; TRAP #4 ($0090) & TRAP #13 ($00B4)
 ; ---------------------------------------------------------------------------
@@ -795,7 +1189,7 @@ vec_trap1:
 	cmp.w	#$48,d0			; Malloc
 	beq.w	.gem_malloc
 	cmp.w	#$49,d0			; Mfree
-	beq.w	.gem_zero
+	beq.w	.gem_mfree
 	cmp.w	#$4E,d0			; Fsfirst
 	beq.w	.gem_fsfirst
 	cmp.w	#$4F,d0			; Fsnext
@@ -966,25 +1360,118 @@ vec_trap1:
 	movem.l	(sp)+,d1-d2/a0
 	rte
 
+; Coalescing free-list Malloc / Mfree (8-byte header: +0=total_size, +4=next_free)
 .gem_malloc:
-	move.l	8(sp),d0
+	movem.l	d1-d3/a0-a2,-(sp)
+	move.l	(6*4)+8(sp),d0		; requested size
 	cmp.l	#-1,d0
 	bne.s	.malloc_alloc
-	move.l	#HEAP_END,d0
-	sub.l	HEAP_PTR,d0
-	rte
+	; Malloc(-1): return largest free payload
+	moveq	#0,d0
+	move.l	HEAP_PTR,d1
+.ml_max_loop:
+	beq.s	.malloc_done
+	movea.l	d1,a0
+	move.l	(a0),d2
+	subq.l	#8,d2
+	cmp.l	d0,d2
+	ble.s	.ml_max_next
+	move.l	d2,d0
+.ml_max_next:
+	move.l	4(a0),d1
+	bra.s	.ml_max_loop
+
 .malloc_alloc:
 	addq.l	#3,d0
 	andi.l	#$FFFFFFFC,d0
-	move.l	HEAP_PTR,d1
-	move.l	d1,a0
-	add.l	d0,d1
-	cmp.l	#HEAP_END,d1
-	bgt.s	.malloc_fail
-	move.l	d1,HEAP_PTR
+	addq.l	#8,d0			; total block size (header + payload)
+	cmp.l	#16,d0
+	bge.s	.ml_min_ok
+	moveq	#16,d0
+.ml_min_ok:
+	lea	HEAP_PTR,a1		; prev->next pointer address
+	move.l	(a1),d1			; cur block
+.ml_find:
+	beq.s	.malloc_fail
+	movea.l	d1,a0
+	move.l	(a0),d2			; cur size
+	cmp.l	d0,d2
+	bge.s	.ml_found
+	lea	4(a0),a1
+	move.l	4(a0),d1
+	bra.s	.ml_find
+
+.ml_found:
+	move.l	d2,d3
+	sub.l	d0,d3			; remainder
+	cmp.l	#16,d3
+	blt.s	.ml_whole
+	; Split block: remainder at a0 + d0
+	lea	(a0,d0.l),a2
+	move.l	d3,(a2)			; remainder size
+	move.l	4(a0),4(a2)		; remainder->next = cur->next
+	move.l	a2,(a1)			; prev->next = remainder
+	move.l	d0,(a0)			; alloc size
+	bra.s	.ml_ret
+.ml_whole:
+	move.l	4(a0),(a1)		; unlink whole block
+.ml_ret:
+	move.l	#0,4(a0)
+	lea	8(a0),a0
 	move.l	a0,d0
-	rte
+	bra.s	.malloc_done
 .malloc_fail:
+	moveq	#0,d0
+.malloc_done:
+	movem.l	(sp)+,d1-d3/a0-a2
+	rte
+
+.gem_mfree:
+	movem.l	d0-d2/a0-a2,-(sp)
+	move.l	(6*4)+8(sp),d0		; ptr
+	beq.s	.mfree_done
+	subq.l	#8,d0
+	cmp.l	#HEAP_START,d0
+	blt.s	.mfree_done
+	cmp.l	#HEAP_END,d0
+	bge.s	.mfree_done
+	movea.l	d0,a0			; blk to free
+	lea	HEAP_PTR,a1		; &prev_next
+	movea.l	#0,a2			; prev block (0 = head)
+.mf_find:
+	move.l	(a1),d1			; next block
+	beq.s	.mf_insert
+	cmp.l	d1,d0
+	blt.s	.mf_insert
+	movea.l	d1,a2
+	lea	4(a2),a1
+	bra.s	.mf_find
+.mf_insert:
+	move.l	d1,4(a0)		; blk->next = next
+	move.l	a0,(a1)			; prev->next = blk
+	; Coalesce blk with next if adjacent
+	tst.l	d1
+	beq.s	.mf_chk_prev
+	move.l	d0,d2
+	add.l	(a0),d2
+	cmp.l	d1,d2
+	bne.s	.mf_chk_prev
+	movea.l	d1,a1
+	move.l	(a1),d2
+	add.l	d2,(a0)
+	move.l	4(a1),4(a0)
+.mf_chk_prev:
+	; Coalesce prev with blk if adjacent
+	move.l	a2,d2
+	beq.s	.mfree_done
+	add.l	(a2),d2
+	cmp.l	d0,d2
+	bne.s	.mfree_done
+	move.l	(a0),d2
+	add.l	d2,(a2)
+	move.l	4(a0),4(a2)
+.mfree_done:
+	movem.l	(sp)+,d0-d2/a0-a2
 	moveq	#0,d0
 	rte
 
@@ -1171,6 +1658,10 @@ vec_trap14:
 	beq.w	.xb_setpalette
 	cmp.w	#$07,d0			; Setcolor
 	beq.w	.xb_setcolor
+	cmp.w	#$1A,d0			; Jdisint
+	beq.w	.xb_jdisint
+	cmp.w	#$1F,d0			; Xbtimer
+	beq.w	.xb_xbtimer
 	cmp.w	#$22,d0			; Kbdvbase
 	beq.w	.xb_kbdvbase
 	cmp.w	#$25,d0			; Vsync
@@ -1240,11 +1731,36 @@ vec_trap14:
 	jsr	(a0)
 	rte
 
+.xb_xbtimer:
+	tst.w	8(sp)			; timer 0 = MFP Timer A (GOAL.SFX)
+	bne.s	.xb_xbt_done
+	move.l	$000EACB8,MAIL_SFX_BASE
+	move.l	$000EACBC,MAIL_SFX_TAB
+	move.l	$000EACD4,MAIL_SFX_SEQ
+	move.l	#1,MAIL_SFX_STATUS
+	addq.l	#1,MAIL_SFX_GEN
+.xb_xbt_done:
+	moveq	#0,d0
+	rte
+
+.xb_jdisint:
+	cmp.w	#13,8(sp)		; int 13 = MFP Timer A
+	bne.s	.xb_jdi_done
+	move.l	#0,MAIL_SFX_SEQ
+	addq.l	#1,MAIL_SFX_GEN
+.xb_jdi_done:
+	moveq	#0,d0
+	rte
+
 	.data
 	.phrase
 gpu_p2c_rom:
 	.incbin	"work/gpu_p2c.bin"
 gpu_p2c_end:
+	.phrase
+dsp_sfx_rom:
+	.incbin	"work/dsp_sfx.bin"
+dsp_sfx_end:
 	.phrase
 prog_image_rom:
 	.incbin	"work/prog_image.bin"

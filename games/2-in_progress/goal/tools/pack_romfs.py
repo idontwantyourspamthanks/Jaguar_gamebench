@@ -44,6 +44,11 @@ MUSIC_CALL_PATCHES = (
 )
 NOP2_BYTES = bytes.fromhex("4E714E71")
 
+# Timer B raster wait ($001AE0..$001B06) -> XBIOS Vsync ($25) + bra.s $001B08
+TIMERB_WAIT_OFF = 0x001AE0
+TIMERB_WAIT_OLD = bytes.fromhex("40E746FC2700282DD3D0")
+TIMERB_WAIT_NEW = bytes.fromhex("3F3C00254E4E548F601E")
+
 
 def patch_prog() -> bytes:
     prog = (ST_FILES / "PROG").read_bytes()
@@ -73,6 +78,13 @@ def patch_prog() -> bytes:
             f"Unexpected bytes at TEXT+${off:06X}: {actual.hex()} != {expected.hex()}"
         )
         body[off : off + 4] = NOP2_BYTES
+
+    # Replace Timer B raster wait with XBIOS Vsync ($25) + bra.s $1B08
+    actual_tb = bytes(body[TIMERB_WAIT_OFF : TIMERB_WAIT_OFF + 10])
+    assert actual_tb == TIMERB_WAIT_OLD, (
+        f"Unexpected bytes at TEXT+${TIMERB_WAIT_OFF:06X}: {actual_tb.hex()} != {TIMERB_WAIT_OLD.hex()}"
+    )
+    body[TIMERB_WAIT_OFF : TIMERB_WAIT_OFF + 10] = TIMERB_WAIT_NEW
 
     out = WORK_DIR / "prog_image.bin"
     out.write_bytes(body)

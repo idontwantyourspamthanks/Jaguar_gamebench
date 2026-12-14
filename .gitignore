@@ -34,6 +34,7 @@ games/**/extracted/
 **/*.zip
 
 # --- Scratch, captures, snapshots, and generated assets ---------------------
+games/**/work/
 **/work/snapshots/
 **/work/dumps/
 **/work/ref/
