@@ -97,6 +97,15 @@ MAIL_SFX_SEQ	equ	$0050FC		; long ($EACD4 or 0)
 VBL_QUEUE	equ	$005100		; 8 longs
 MAIL_YM_REGS	equ	$005140		; 16 bytes: YM2149 shadow regs 0..15
 MAIL_YM_ACTIVE	equ	$005150		; long: 1=YM2149 synth active, 0=stopped
+PERF_VBL_VC	equ	$005160		; long: VC at vec_vbl
+PERF_PREV_VBL	equ	$005164		; long: VBL_COUNT at previous .xb_vsync
+PERF_FRAMES	equ	$005168		; long: .xb_vsync calls (VBL_COUNT >= 1580)
+PERF_VBLS_SUM	equ	$00516C		; long: sum of delta_vbl (VBL_COUNT >= 1580)
+PERF_MISSED	equ	$005170		; long: frames with delta_vbl > 1
+PERF_VC_SUM	equ	$005174		; long: sum of delta_vc half-lines
+PERF_VC_MAX	equ	$005178		; long: max delta_vc half-lines
+PERF_GPU_HL	equ	$00517C		; long: Tom GPU p2c duration in half-lines
+PERF_FLIPS	equ	$005180		; long: Setscreen physbase flips (VBL_COUNT >= 1580)
 OPEN_FILES	equ	$005200		; 8 handles x 16 bytes
 LINEA_VARS	equ	$005300		; 128 bytes Line-A variable struct
 SPR_SAVEBUF	equ	$005400		; 272 bytes sprite under-cursor save buffer
@@ -380,6 +389,10 @@ vec_vbl:
 	move.w	#0,INT2
 
 	addq.l	#1,VBL_COUNT
+	moveq	#0,d0
+	move.w	$F00006,d0
+	and.w	#$07FF,d0
+	move.l	d0,PERF_VBL_VC
 
 	; Update 16-entry CLUT from ST_PAL_SHADOW
 	bsr	update_clut
@@ -1758,6 +1771,9 @@ vec_trap14:
 	cmp.l	#-1,d0
 	beq.s	.ss_done
 	move.l	d0,ST_PHYSBASE
+	cmp.l	#1580,VBL_COUNT
+	blt.s	.ss_done
+	addq.l	#1,PERF_FLIPS
 .ss_done:
 	moveq	#0,d0
 	rte
@@ -1791,6 +1807,32 @@ vec_trap14:
 	rte
 
 .xb_vsync:
+	movem.l	d1-d2,-(sp)
+	move.l	VBL_COUNT,d1
+	move.l	d1,d2
+	sub.l	PERF_PREV_VBL,d2
+	move.l	d1,PERF_PREV_VBL
+	cmp.l	#1580,d1
+	blt.s	.vs_t_done
+	addq.l	#1,PERF_FRAMES
+	add.l	d2,PERF_VBLS_SUM
+	cmp.l	#1,d2
+	ble.s	.vs_not_miss
+	addq.l	#1,PERF_MISSED
+.vs_not_miss:
+	moveq	#0,d1
+	move.w	$F00006,d1
+	and.w	#$07FF,d1
+	sub.l	PERF_VBL_VC,d1
+	bpl.s	.vs_vc_ok
+	add.l	#525,d1
+.vs_vc_ok:
+	add.l	d1,PERF_VC_SUM
+	cmp.l	PERF_VC_MAX,d1
+	ble.s	.vs_t_done
+	move.l	d1,PERF_VC_MAX
+.vs_t_done:
+	movem.l	(sp)+,d1-d2
 	move.l	VBL_COUNT,d0
 .vs_wait:
 	cmp.l	VBL_COUNT,d0

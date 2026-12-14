@@ -50,12 +50,16 @@ lut_bit0:
 	store	r1,(r0)
 
 lut_ok:
+	movei	#$F00004,r0
+	load	(r0),r22
+	movei	#$07FF,r1
+	and	r1,r22			; r22 = start VC (half-lines)
+
 	movei	#$0050E0,r0
-	load	(r0),r11		; r11 = src
+	load	(r0),r11		; r11 = src (phrase-aligned)
 	addq	#4,r0
-	load	(r0),r13		; r13 = dst
-	move	r11,r12
-	addq	#4,r12			; r12 = src + 4
+	load	(r0),r13		; r13 = dst (phrase-aligned)
+	movei	#$F02118,r23		; G_HIDATA
 
 	movei	#LUT_BASE,r10
 	movei	#$FF,r14
@@ -63,8 +67,9 @@ lut_ok:
 	movei	#loop,r21
 
 loop:
-	load	(r11),r1		; w01 = [p0_hi, p0_lo, p1_hi, p1_lo]
-	load	(r12),r2		; w23 = [p2_hi, p2_lo, p3_hi, p3_lo]
+	loadp	(r11),r2		; r2 = low long (planes 2,3), G_HIDATA = high long (planes 0,1)
+	load	(r23),r1		; r1 = [p0_hi, p0_lo, p1_hi, p1_lo]
+	or	r2,r2			; sync external loadp
 
 	; --- High bytes (first 8 pixels) ---
 	move	r1,r3
@@ -92,14 +97,13 @@ loop:
 	load	(r4),r4			; p1
 	load	(r5),r5			; p2
 	load	(r6),r6			; p3
-	or	r3,r3
 	shlq	#1,r4
 	shlq	#2,r5
 	shlq	#3,r6
 	or	r4,r3
 	or	r5,r3
 	or	r6,r3
-	store	r3,(r13)
+	store	r3,(r23)		; high long (first 8 pixels) -> G_HIDATA
 
 	; --- Low bytes (next 8 pixels) ---
 	move	r1,r3
@@ -125,22 +129,33 @@ loop:
 	load	(r1),r4			; p1
 	load	(r5),r5			; p2
 	load	(r2),r6			; p3
-	or	r3,r3
 	shlq	#1,r4
 	shlq	#2,r5
 	shlq	#3,r6
 	or	r4,r3
 	or	r5,r3
 	or	r6,r3
-	addq	#4,r13
-	store	r3,(r13)
+	storep	r3,(r13)		; 64-bit phrase store [G_HIDATA | r3]
 
-	addq	#4,r13
+	addq	#8,r13
 	addq	#8,r11
-	addq	#8,r12
 	subq	#1,r20
 	jump	ne,(r21)
 	nop
+
+	; Record Tom GPU p2c duration in half-lines ($00517C)
+	movei	#$F00004,r0
+	load	(r0),r1
+	movei	#$07FF,r2
+	and	r2,r1
+	sub	r22,r1
+	jr	pl,.vc_ok
+	nop
+	movei	#525,r2
+	add	r2,r1
+.vc_ok:
+	movei	#$00517C,r0
+	store	r1,(r0)
 
 	; Halt Tom GPU cleanly
 	moveq	#0,r0

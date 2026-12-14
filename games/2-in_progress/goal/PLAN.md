@@ -64,5 +64,6 @@ All applicable gates must pass before reporting any build, optimization, or fix 
 - If comfortably under 1 VBL, widen/extend the pitch viewport using Jaguar's higher horizontal/vertical resolution.
 
 ### Phase 5 — Polish & Real-Hardware Checklist
+- Map non-joystick in-match controls to Jaguar keypad/buttons (ref: LemonAmiga Goal! manual — `X` toggle scanner size, `C` swap scanner position, `D` toggle scanner on/off, `V` show/hide player numbers; verify which keys ST `PROG` supports).
 - Add discreet `enhanced by dad_prg vX.Y` credit on the title screen.
 - Run full `jag-prerelease-check` (real-hardware checklist, 32-bit-only SRAM, `JOYSTICK` bit 8, zero `BUSHI`, `sramcheck.py`, audio & visual sweep gates).
